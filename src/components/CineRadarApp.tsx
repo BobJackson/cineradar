@@ -1095,7 +1095,7 @@ export function CineRadarApp({
                           director={snap.director}
                           year={snap.year}
                           region={snap.region}
-                          posterUrl={snap.posterUrl}
+                          posterUrl={movie?.posterUrl ?? snap.posterUrl}
                           palette={snap.palette}
                           motif={snap.motif}
                           variant="compact"

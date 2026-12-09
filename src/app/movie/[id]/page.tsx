@@ -89,9 +89,25 @@ export default async function MovieDetailPage({
 
   return (
     <div className="relative min-h-screen pb-20">
-      {/* Ambient backdrop glow */}
+      {/* Full-bleed atmospheric theatrical backdrop */}
+      {(movie.backdropUrl || movie.posterUrl) && (
+        <div className="pointer-events-none fixed inset-x-0 top-0 h-[480px] overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={movie.backdropUrl || movie.posterUrl || ""}
+            alt=""
+            aria-hidden="true"
+            className={`h-full w-full object-cover object-center ${
+              movie.backdropUrl
+                ? "opacity-35"
+                : "scale-125 opacity-40 blur-2xl saturate-150"
+            }`}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#08090C]/45 via-[#08090C]/78 to-[#08090C]" />
+        </div>
+      )}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] opacity-55 blur-3xl"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] opacity-45 blur-3xl"
         style={{
           background: `radial-gradient(circle at 25% 18%, ${movie.palette.glow} 0%, transparent 65%)`,
         }}

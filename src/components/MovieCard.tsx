@@ -131,12 +131,18 @@ export function MovieCard({
           )}
         </button>
 
-        {/* Bottom-right consensus score floating pill */}
-        <div className="pointer-events-none absolute right-2.5 bottom-2.5 flex items-baseline gap-0.5 rounded-xl border border-white/15 bg-[#090B10]/90 px-2.5 py-1 backdrop-blur-md">
-          <span className="font-mono text-sm font-bold text-[#E5A93C]">
-            {movie.metrics.consensusScore.toFixed(1)}
-          </span>
-          <span className="text-[9px] text-[#8D95A5]">综合</span>
+        {/* Bottom-left subtle tagline peek on hover */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5">
+          <p className="line-clamp-2 max-w-[68%] text-[11px] leading-snug text-white/90 opacity-0 drop-shadow transition-all duration-300 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100">
+            {movie.tagline}
+          </p>
+          {/* Bottom-right consensus score floating pill */}
+          <div className="ml-auto flex shrink-0 items-baseline gap-0.5 rounded-xl border border-white/15 bg-[#090B10]/90 px-2.5 py-1 backdrop-blur-md shadow-lg">
+            <span className="font-mono text-sm font-bold text-[#E5A93C]">
+              {movie.metrics.consensusScore.toFixed(1)}
+            </span>
+            <span className="text-[9px] text-[#8D95A5]">综合</span>
+          </div>
         </div>
       </div>
 

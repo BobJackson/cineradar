@@ -355,9 +355,9 @@ export function MoviePoster({
   reserveBottomRight = false,
   className = "",
 }: MoviePosterProps) {
-  const [imgError, setImgError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  const showRealPoster = Boolean(posterUrl && !imgError);
+  const showRealPoster = Boolean(posterUrl && failedUrl !== posterUrl);
 
   if (showRealPoster && posterUrl) {
     return (
@@ -368,12 +368,18 @@ export function MoviePoster({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={posterUrl}
-          alt={title}
-          loading="lazy"
-          onError={() => setImgError(true)}
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          alt={`${title} (${year}) 电影海报`}
+          loading={variant === "hero" ? "eager" : "lazy"}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailedUrl(posterUrl)}
+          className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+        {/* Subtle edge-only cinema vignette so badges stay legible without muting poster colors */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/60 via-black/15 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+        {/* Delicate inner glossy poster rim */}
+        <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10 transition-all duration-500 group-hover:ring-[#E5A93C]/40" />
       </div>
     );
   }

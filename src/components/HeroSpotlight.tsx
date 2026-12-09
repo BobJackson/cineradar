@@ -37,41 +37,51 @@ export function HeroSpotlight({
   const movie = featuredMovies[activeIndex] ?? featuredMovies[0];
   if (!movie) return null;
 
+  const backdropSrc = movie.backdropUrl || movie.posterUrl;
+  const isWideBackdrop = Boolean(movie.backdropUrl);
+
   return (
     <section
-      className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#0D1017] transition-all duration-500"
+      className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#0B0D14] transition-all duration-700"
       style={{
-        boxShadow: `0 30px 90px -30px ${movie.palette.glow}`,
+        boxShadow: `0 36px 110px -28px ${movie.palette.glow}`,
       }}
     >
-      {/* Ambient backdrop glow */}
-      <div
-        className="pointer-events-none absolute -inset-16 opacity-60 blur-3xl transition-all duration-700"
-        style={{
-          background: `radial-gradient(circle at 22% 30%, ${movie.palette.glow} 0%, transparent 56%), radial-gradient(circle at 82% 72%, rgba(229, 169, 60, 0.14) 0%, transparent 48%)`,
-        }}
-      />
-
-      {/* Optional live TMDB backdrop image */}
-      {movie.backdropUrl && (
-        <div className="pointer-events-none absolute inset-0 opacity-25">
+      {/* Full-bleed atmospheric theatrical backdrop from real poster or TMDB still */}
+      {backdropSrc && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={movie.backdropUrl}
+            key={backdropSrc}
+            src={backdropSrc}
             alt=""
-            className="h-full w-full object-cover"
+            aria-hidden="true"
+            className={`h-full w-full object-cover object-center transition-all duration-700 ${
+              isWideBackdrop
+                ? "scale-105 opacity-40"
+                : "scale-125 opacity-45 blur-2xl saturate-150"
+            }`}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08090C] via-[#08090C]/85 to-[#08090C]/70" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#08090C]/95 via-[#08090C]/78 to-[#08090C]/88" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#08090C] via-transparent to-[#08090C]/65" />
         </div>
       )}
 
+      {/* Ambient film color-grade glow */}
+      <div
+        className="pointer-events-none absolute -inset-16 opacity-65 blur-3xl transition-all duration-700"
+        style={{
+          background: `radial-gradient(circle at 20% 35%, ${movie.palette.glow} 0%, transparent 54%), radial-gradient(circle at 82% 72%, rgba(229, 169, 60, 0.16) 0%, transparent 48%)`,
+        }}
+      />
+
       <div className="relative z-10 grid grid-cols-1 items-center gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:p-10">
-        {/* Left: Art-house Poster */}
-        <div className="mx-auto w-full max-w-[230px] lg:col-span-3 lg:max-w-none">
+        {/* Left: Framed Theatrical Poster */}
+        <div className="mx-auto w-full max-w-[235px] lg:col-span-3 lg:max-w-none">
           <button
             type="button"
             onClick={() => onSelectMovie(movie)}
-            className="group relative block aspect-[2/3] w-full overflow-hidden rounded-2xl border border-white/15 shadow-2xl transition-transform duration-500 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-[#E5A93C]/60"
+            className="group relative block aspect-[2/3] w-full overflow-hidden rounded-2xl border border-white/20 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] transition-all duration-500 hover:-translate-y-1.5 hover:border-[#E5A93C]/55 focus:outline-none focus:ring-2 focus:ring-[#E5A93C]/60"
           >
             <MoviePoster
               title={movie.title}
@@ -201,26 +211,37 @@ export function HeroSpotlight({
         </div>
       </div>
 
-      {/* Bottom spotlight selector pills */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/8 bg-black/25 px-6 py-3 sm:px-8">
-        <span className="text-[11px] tracking-wider text-[#697082] uppercase">
-          Curated Spotlight · 精选轮播
+      {/* Bottom spotlight selector with mini theatrical poster thumbnails */}
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-black/45 px-6 py-3 backdrop-blur-md sm:px-8">
+        <span className="text-[11px] tracking-wider text-[#8D95A5] uppercase">
+          Curated Spotlight · 今日严选片单
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          {featuredMovies.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onChangeIndex(idx)}
-              className={`rounded-full px-3 py-1 text-xs transition-all ${
-                idx === activeIndex
-                  ? "bg-[#E5A93C] font-semibold text-[#0A0B0E]"
-                  : "bg-white/[0.05] text-[#A1A7B5] hover:bg-white/[0.1] hover:text-white"
-              }`}
-            >
-              {item.title}
-            </button>
-          ))}
+          {featuredMovies.map((item, idx) => {
+            const active = idx === activeIndex;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onChangeIndex(idx)}
+                className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs transition-all ${
+                  active
+                    ? "border-[#E5A93C]/70 bg-[#E5A93C]/18 font-semibold text-[#F7E5B7] shadow-md shadow-[#E5A93C]/15"
+                    : "border-white/10 bg-white/[0.04] text-[#A1A7B5] hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+                }`}
+              >
+                {item.posterUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={item.posterUrl}
+                    alt=""
+                    className="h-6 w-4 rounded object-cover"
+                  />
+                )}
+                <span>{item.title}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1728,7 +1728,12 @@ const RAW_CURATED_MOVIES: MovieBase[] = [
   },
 ];
 
-export const CURATED_MOVIES: EnrichedMovie[] = RAW_CURATED_MOVIES.map(enrichMovie);
+export const CURATED_MOVIES: EnrichedMovie[] = RAW_CURATED_MOVIES.map((movie) =>
+  enrichMovie({
+    ...movie,
+    posterUrl: movie.posterUrl ?? `/posters/${movie.id}.jpg`,
+  })
+);
 
 export const CURATED_BY_ID = new Map<string, EnrichedMovie>(
   CURATED_MOVIES.map((movie) => [movie.id, movie])

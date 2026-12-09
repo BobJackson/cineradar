@@ -97,9 +97,25 @@ export function MovieDetailModal({
           boxShadow: `0 30px 100px -20px ${movie.palette.glow}`,
         }}
       >
-        {/* Ambient header tint */}
+        {/* Atmospheric poster/backdrop cinema header */}
+        {(movie.backdropUrl || movie.posterUrl) && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-80 overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={movie.backdropUrl || movie.posterUrl || ""}
+              alt=""
+              aria-hidden="true"
+              className={`h-full w-full object-cover object-center ${
+                movie.backdropUrl
+                  ? "opacity-35"
+                  : "scale-125 opacity-35 blur-2xl saturate-150"
+              }`}
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0C0F16]/45 via-[#0C0F16]/80 to-[#0C0F16]" />
+          </div>
+        )}
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-72 opacity-55 blur-3xl"
+          className="pointer-events-none absolute inset-x-0 top-0 h-72 opacity-45 blur-3xl"
           style={{
             background: `radial-gradient(circle at 25% 20%, ${movie.palette.glow} 0%, transparent 65%)`,
           }}
@@ -482,7 +498,7 @@ export function MovieDetailModal({
                     onClick={() => onSelectMovie(sim)}
                     className="group flex flex-col overflow-hidden rounded-xl border border-white/8 bg-[#121621] text-left transition-all hover:border-[#E5A93C]/45"
                   >
-                    <div className="aspect-[16/10] w-full overflow-hidden">
+                    <div className="aspect-[2/3] w-full overflow-hidden">
                       <MoviePoster
                         title={sim.title}
                         originalTitle={sim.originalTitle}
@@ -492,6 +508,7 @@ export function MovieDetailModal({
                         posterUrl={sim.posterUrl}
                         palette={sim.palette}
                         motif={sim.motif}
+                        showTopMeta={false}
                         variant="compact"
                         className="h-full w-full"
                       />
