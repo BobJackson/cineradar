@@ -1,11 +1,20 @@
-import { CURATED_BY_TMDB_ID } from "@/data/curated-movies";
+import { CURATED_BY_TMDB_ID, CURATED_MOVIES } from "@/data/curated-movies";
+import { buildPersonFilmography } from "@/lib/people";
 import { enrichMovie } from "@/lib/scoring";
+import {
+  selectPrimaryTmdbTrailer,
+  selectPrimaryTrailer,
+  TmdbVideoItem,
+} from "@/lib/trailer";
 import {
   EnrichedMovie,
   MovieBase,
+  PersonCredit,
+  PersonFilmography,
   PosterMotif,
   PosterPalette,
   RegionGroup,
+  TrailerCandidate,
 } from "@/types/movie";
 
 const TMDB_API_BASE = "https://api.themoviedb.org/3";
@@ -140,8 +149,41 @@ interface TmdbDetailItem extends TmdbListItem {
   production_countries?: { iso_3166_1: string; name: string }[];
   spoken_languages?: { english_name?: string; name?: string }[];
   credits?: {
-    cast?: { name: string }[];
-    crew?: { name: string; job: string }[];
+    cast?: {
+      id?: number;
+      name: string;
+      character?: string;
+      profile_path?: string | null;
+    }[];
+    crew?: {
+      id?: number;
+      name: string;
+      job: string;
+      profile_path?: string | null;
+    }[];
+  };
+  videos?: {
+    results?: TmdbVideoItem[];
+  };
+}
+
+interface TmdbPersonSearchResult {
+  results?: {
+    id: number;
+    name: string;
+    profile_path?: string | null;
+    known_for_department?: string;
+  }[];
+}
+
+interface TmdbPersonDetail {
+  id: number;
+  name: string;
+  biography?: string;
+  profile_path?: string | null;
+  movie_credits?: {
+    cast?: (TmdbListItem & { character?: string })[];
+    crew?: (TmdbListItem & { job?: string })[];
   };
 }
 
@@ -423,19 +465,66 @@ export async function fetchTmdbMovieDetail(
     `/movie/${tmdbId}`,
     {
       language: "zh-CN",
-      append_to_response: "credits",
+      append_to_response: "credits,videos",
+      include_video_language: "zh,en,ja,ko,fr,null",
     },
     creds
   );
   if (!detail) return null;
 
   const curated = CURATED_BY_TMDB_ID.get(tmdbId);
-  const directors =
-    detail.credits?.crew
-      ?.filter((c) => c.job === "Director")
-      .map((c) => c.name)
-      .slice(0, 2) ?? [];
-  const cast = detail.credits?.cast?.slice(0, 5).map((c) => c.name) ?? [];
+  const tmdbPrimaryTrailer = selectPrimaryTmdbTrailer(detail.videos?.results);
+
+  // If both curated trailer and live TMDB trailer(s) exist, run through the single-trailer selector
+  // so every movie ALWAYS exposes strictly ONE optimal trailer.
+  const mergedCandidates: TrailerCandidate[] = [];
+  if (curated?.trailer) {
+    mergedCandidates.push({
+      provider: curated.trailer.provider,
+      videoId: curated.trailer.videoId,
+      cid: curated.trailer.cid,
+      title: curated.trailer.title,
+      official: curated.trailer.official,
+      type: curated.trailer.type,
+      language: curated.trailer.provider === "bilibili" ? "zh" : "en",
+    });
+  }
+  if (tmdbPrimaryTrailer) {
+    mergedCandidates.push({
+      provider: tmdbPrimaryTrailer.provider,
+      videoId: tmdbPrimaryTrailer.videoId,
+      title: tmdbPrimaryTrailer.title,
+      official: tmdbPrimaryTrailer.official,
+      type: tmdbPrimaryTrailer.type,
+    });
+  }
+  const singleTrailer =
+    mergedCandidates.length > 0
+      ? selectPrimaryTrailer(mergedCandidates)
+      : null;
+  const rawDirectors =
+    detail.credits?.crew?.filter((c) => c.job === "Director").slice(0, 3) ?? [];
+  const directors = rawDirectors.map((c) => c.name);
+  const directorMembers: PersonCredit[] = rawDirectors.map((c) => ({
+    name: c.name,
+    role: "director",
+    profileUrl: c.profile_path
+      ? `${TMDB_IMAGE_BASE}/w185${c.profile_path}`
+      : null,
+    tmdbPersonId: c.id,
+  }));
+
+  const rawCast = detail.credits?.cast?.slice(0, 10) ?? [];
+  const cast = rawCast.slice(0, 8).map((c) => c.name);
+  const castMembers: PersonCredit[] = rawCast.map((c) => ({
+    name: c.name,
+    role: "actor",
+    character: c.character || undefined,
+    profileUrl: c.profile_path
+      ? `${TMDB_IMAGE_BASE}/w185${c.profile_path}`
+      : null,
+    tmdbPersonId: c.id,
+  }));
   const posterUrl = detail.poster_path
     ? `${TMDB_IMAGE_BASE}/w500${detail.poster_path}`
     : curated?.posterUrl ?? null;
@@ -479,8 +568,12 @@ export async function fetchTmdbMovieDetail(
     return enrichMovie({
       ...curated,
       imdbId: imdbId ?? curated.imdbId,
+      directorMembers:
+        directorMembers.length > 0 ? directorMembers : curated.directorMembers,
+      castMembers: castMembers.length > 0 ? castMembers : curated.castMembers,
       posterUrl,
       backdropUrl,
+      trailer: singleTrailer ?? curated.trailer ?? null,
       ratings: {
         ...curated.ratings,
         imdb: imdbScore,
@@ -525,7 +618,9 @@ export async function fetchTmdbMovieDetail(
       .slice(0, 2) || ["原声"],
     genres,
     director: directors.join(" / ") || "未知导演",
+    directorMembers,
     cast,
+    castMembers,
     tagline:
       detail.tagline ||
       (detail.overview ? detail.overview.slice(0, 60) : "全网实时影库精选影片"),
@@ -552,8 +647,129 @@ export async function fetchTmdbMovieDetail(
     },
     posterUrl,
     backdropUrl,
+    trailer: singleTrailer,
     palette,
     motif,
     dataOrigin,
   });
+}
+
+export async function fetchTmdbPersonFilmography(
+  personName: string,
+  creds: ExternalCredentials
+): Promise<PersonFilmography | null> {
+  if (!hasTmdbCredentials(creds)) return null;
+
+  const search = await tmdbFetch<TmdbPersonSearchResult>(
+    "/search/person",
+    {
+      query: personName,
+      language: "zh-CN",
+      include_adult: "false",
+      page: "1",
+    },
+    creds
+  );
+  const topPerson = search?.results?.[0];
+  if (!topPerson) return null;
+
+  const detail = await tmdbFetch<TmdbPersonDetail>(
+    `/person/${topPerson.id}`,
+    {
+      language: "zh-CN",
+      append_to_response: "movie_credits",
+    },
+    creds
+  );
+  if (!detail) return null;
+
+  const curatedBaseline = buildPersonFilmography(personName, CURATED_MOVIES);
+  const profileUrl = detail.profile_path
+    ? `${TMDB_IMAGE_BASE}/w300${detail.profile_path}`
+    : null;
+
+  const mapCreditMovies = (
+    items: TmdbListItem[] | undefined,
+    asDirector: boolean
+  ): EnrichedMovie[] => {
+    if (!items) return [];
+    const unique = new Map<number, EnrichedMovie>();
+    for (const item of items) {
+      if (!item.id || unique.has(item.id)) continue;
+      if ((item.vote_count ?? 0) < 25 && !CURATED_BY_TMDB_ID.has(item.id)) {
+        continue;
+      }
+      const mapped = mapTmdbListItemToMovie(item);
+      if (asDirector && mapped.director === "点击详情加载主创") {
+        mapped.director = detail.name || personName;
+      }
+      if (!asDirector && !mapped.cast.includes(detail.name || personName)) {
+        mapped.cast = [detail.name || personName, ...mapped.cast];
+      }
+      unique.set(item.id, mapped);
+    }
+    return Array.from(unique.values())
+      .sort(
+        (a, b) =>
+          b.metrics.consensusScore - a.metrics.consensusScore || b.year - a.year
+      )
+      .slice(0, 24);
+  };
+
+  const tmdbDirected = mapCreditMovies(
+    detail.movie_credits?.crew?.filter((c) => c.job === "Director"),
+    true
+  );
+  const tmdbActed = mapCreditMovies(detail.movie_credits?.cast, false);
+
+  const mergeByTmdb = (a: EnrichedMovie[], b: EnrichedMovie[]) => {
+    const map = new Map<string, EnrichedMovie>();
+    const seenTmdb = new Set<number>();
+    for (const m of a) {
+      map.set(m.id, m);
+      if (m.tmdbId) seenTmdb.add(m.tmdbId);
+    }
+    for (const m of b) {
+      if (m.tmdbId && seenTmdb.has(m.tmdbId)) continue;
+      if (!map.has(m.id)) {
+        map.set(m.id, m);
+        if (m.tmdbId) seenTmdb.add(m.tmdbId);
+      }
+    }
+    return Array.from(map.values()).sort(
+      (x, y) =>
+        y.metrics.consensusScore - x.metrics.consensusScore || y.year - x.year
+    );
+  };
+
+  const directedMovies = mergeByTmdb(
+    curatedBaseline.directedMovies,
+    tmdbDirected
+  );
+  const actedMovies = mergeByTmdb(curatedBaseline.actedMovies, tmdbActed);
+  const allMovies = mergeByTmdb(directedMovies, actedMovies);
+
+  const built = buildPersonFilmography(personName, allMovies, {
+    profileUrl,
+    biography: detail.biography || undefined,
+    source: curatedBaseline.allMovies.length > 0 ? "hybrid" : "tmdb",
+  });
+
+  // Preserve explicit directed/acted separation from TMDB credits
+  return {
+    ...built,
+    directedMovies,
+    actedMovies,
+    allMovies,
+    roles: [
+      ...(directedMovies.length > 0 ? (["director"] as const) : []),
+      ...(actedMovies.length > 0 ? (["actor"] as const) : []),
+    ],
+    stats: {
+      ...built.stats,
+      totalMovies: allMovies.length,
+      directedCount: directedMovies.length,
+      actedCount: actedMovies.length,
+    },
+  };
 }

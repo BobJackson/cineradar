@@ -64,6 +64,82 @@ export type DivergenceLevel = "consensus" | "moderate" | "polarizing";
 
 export type DiscoveryBadge = "hidden-gem" | "polarizing" | "consensus" | "critic-darling";
 
+export type TrailerProvider = "bilibili" | "youtube" | "vimeo";
+export type TrailerType = "official" | "trailer" | "teaser" | "clip" | "featurette";
+
+export interface TrailerCandidate {
+  provider: TrailerProvider;
+  videoId: string;
+  /** Optional Bilibili cid for faster direct player initialization */
+  cid?: number;
+  title: string;
+  /** Duration in seconds when known */
+  durationSec?: number;
+  /** Language tag such as "zh", "en", "ja", "ko" */
+  language?: string;
+  official?: boolean;
+  type?: TrailerType;
+  /** Resolution such as 1080 or 2160 */
+  resolution?: number;
+  /** Play/view count tiebreaker */
+  views?: number;
+  /** ISO timestamp tiebreaker */
+  publishedAt?: string;
+}
+
+export interface MovieTrailer {
+  provider: TrailerProvider;
+  videoId: string;
+  cid?: number;
+  title: string;
+  duration?: string;
+  label: string;
+  official: boolean;
+  type: TrailerType;
+  watchUrl: string;
+  embedUrl: string;
+  /** How many candidate trailers were evaluated before keeping only this single best one */
+  dedupedFromCount: number;
+}
+
+export type PersonRole = "director" | "actor";
+
+export interface PersonCredit {
+  name: string;
+  role: PersonRole;
+  character?: string;
+  profileUrl?: string | null;
+  tmdbPersonId?: number;
+}
+
+export interface PersonCollaborator {
+  name: string;
+  role: PersonRole;
+  sharedCount: number;
+  sampleMovieTitle: string;
+}
+
+export interface PersonFilmography {
+  name: string;
+  roles: PersonRole[];
+  profileUrl?: string | null;
+  biography?: string;
+  directedMovies: EnrichedMovie[];
+  actedMovies: EnrichedMovie[];
+  allMovies: EnrichedMovie[];
+  collaborators: PersonCollaborator[];
+  stats: {
+    totalMovies: number;
+    directedCount: number;
+    actedCount: number;
+    avgConsensus: number;
+    maxHiddenGem: number;
+    topGenres: string[];
+    yearSpan: string;
+  };
+  source: "curated" | "tmdb" | "hybrid";
+}
+
 export interface MovieBase {
   id: string;
   tmdbId?: number;
@@ -77,7 +153,9 @@ export interface MovieBase {
   languages: string[];
   genres: string[];
   director: string;
+  directorMembers?: PersonCredit[];
   cast: string[];
+  castMembers?: PersonCredit[];
   tagline: string;
   synopsis: string;
   curatorNote: string;
@@ -89,6 +167,8 @@ export interface MovieBase {
   ratings: MultiPlatformRatings;
   posterUrl?: string | null;
   backdropUrl?: string | null;
+  /** Strictly a single winning official trailer (multiple candidates are deduplicated to 1) */
+  trailer?: MovieTrailer | null;
   palette: PosterPalette;
   motif: PosterMotif;
   dataOrigin: "curated" | "tmdb" | "tmdb+omdb";
@@ -125,10 +205,56 @@ export interface EnrichedMovie extends MovieBase {
 
 export type DiscoveryTab =
   | "discover"
+  | "collections"
   | "hidden-gems"
   | "polarizing"
+  | "festivals"
   | "hall-of-fame"
   | "watchlist";
+
+export interface CollectionFilmEntry {
+  movieId: string;
+  /** Curatorial reason this specific film belongs in this themed screening pathway */
+  essayNote: string;
+  /** Optional pacing/chapter tag, e.g. "开篇定调" / "情绪高潮" / "余韵收尾" */
+  chapterLabel?: string;
+}
+
+export interface CuratedCollection {
+  slug: string;
+  issueNumber: string; // e.g., "NO. 01"
+  title: string;
+  englishTitle: string;
+  tagline: string;
+  editorialIntro: string;
+  curatorName: string;
+  accentColor: string;
+  glowColor: string;
+  tags: string[];
+  entries: CollectionFilmEntry[];
+}
+
+export type FestivalSlug =
+  | "cannes"
+  | "oscar"
+  | "berlin"
+  | "venice"
+  | "golden-horse"
+  | "canon";
+
+export interface FestivalDefinition {
+  slug: FestivalSlug;
+  name: string;
+  englishName: string;
+  location: string;
+  foundedYear: number;
+  topPrize: string;
+  description: string;
+  accentColor: string;
+  glowColor: string;
+  /** Keywords used to match a movie's `awards` entries cleanly */
+  keywords: string[];
+}
 
 export type SortOption =
   | "hidden-gem"
@@ -145,6 +271,8 @@ export interface FilterState {
   decade: string;
   minScore: number;
   sortBy: SortOption;
+  person: string;
+  personRole: "all" | PersonRole;
 }
 
 export interface WatchlistEntry {

@@ -1,9 +1,57 @@
 import { CURATED_MOVIES } from "@/data/curated-movies";
 import { hasTmdbCredentials, resolveCredentials } from "@/lib/tmdb";
 import { CineRadarApp } from "@/components/CineRadarApp";
-import { ApiStatusResponse } from "@/types/movie";
+import {
+  ApiStatusResponse,
+  DiscoveryTab,
+  FestivalSlug,
+  PersonRole,
+} from "@/types/movie";
 
-export default function HomePage() {
+const VALID_TABS: DiscoveryTab[] = [
+  "discover",
+  "collections",
+  "hidden-gems",
+  "polarizing",
+  "festivals",
+  "hall-of-fame",
+  "watchlist",
+];
+
+const VALID_FESTIVALS: FestivalSlug[] = [
+  "cannes",
+  "oscar",
+  "berlin",
+  "venice",
+  "golden-horse",
+  "canon",
+];
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    person?: string;
+    personRole?: string;
+    tab?: string;
+    festival?: string;
+  }>;
+}) {
+  const sp = await searchParams;
+  const initialPerson = sp.person?.trim() || "";
+  const initialPersonRole: "all" | PersonRole =
+    sp.personRole === "director" || sp.personRole === "actor"
+      ? sp.personRole
+      : "all";
+  const initialTab: DiscoveryTab = VALID_TABS.includes(sp.tab as DiscoveryTab)
+    ? (sp.tab as DiscoveryTab)
+    : "discover";
+  const initialFestival: FestivalSlug = VALID_FESTIVALS.includes(
+    sp.festival as FestivalSlug
+  )
+    ? (sp.festival as FestivalSlug)
+    : "cannes";
+
   const creds = resolveCredentials();
   const tmdbConfigured = hasTmdbCredentials(creds);
   const omdbConfigured = Boolean(creds.omdbApiKey);
@@ -32,6 +80,10 @@ export default function HomePage() {
     <CineRadarApp
       initialMovies={initialMovies}
       initialStatus={initialStatus}
+      initialPerson={initialPerson}
+      initialPersonRole={initialPersonRole}
+      initialTab={initialTab}
+      initialFestival={initialFestival}
     />
   );
 }

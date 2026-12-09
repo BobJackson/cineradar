@@ -8,13 +8,19 @@ import {
   ExternalLink,
   Flame,
   Globe,
+  Play,
   Radar,
   Sparkles,
 } from "lucide-react";
+import { getCollectionsForMovie } from "@/data/collections";
 import { CURATED_BY_ID, CURATED_MOVIES } from "@/data/curated-movies";
+import { getFestivalForAwardText } from "@/data/festivals";
+import { CastAndCrewSection } from "@/components/CastAndCrewSection";
 import { MovieDetailWatchlistBox } from "@/components/MovieDetailPageClient";
 import { MoviePoster } from "@/components/MoviePoster";
 import { ScoreRadarChart } from "@/components/ScoreRadarChart";
+import { TrailerSection } from "@/components/TrailerSection";
+import { parseDirectorNames } from "@/lib/people";
 import {
   formatPlatformScore,
   getSimilarMovies,
@@ -153,6 +159,21 @@ export default async function MovieDetailPage({
               />
             </div>
 
+            {movie.trailer && (
+              <a
+                href="#movie-trailer-section"
+                className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#E5A93C]/45 bg-[#E5A93C]/14 px-4 py-2.5 text-xs font-semibold text-[#F5D082] transition-all hover:bg-[#E5A93C]/24"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                观看官方预告片
+                {movie.trailer.duration && (
+                  <span className="font-mono text-[11px] opacity-80">
+                    ({movie.trailer.duration})
+                  </span>
+                )}
+              </a>
+            )}
+
             <MovieDetailWatchlistBox movie={movie} />
           </div>
 
@@ -187,7 +208,20 @@ export default async function MovieDetailPage({
                   <Globe className="h-4 w-4 text-[#8D95A5]" />
                   {movie.countries.join(" / ")}
                 </span>
-                <span>导演：{movie.director}</span>
+                <span className="inline-flex flex-wrap items-center gap-1">
+                  <span>导演：</span>
+                  {parseDirectorNames(movie.director).map((dirName, idx, arr) => (
+                    <span key={dirName} className="inline-flex items-center gap-1">
+                      <Link
+                        href={`/person/${encodeURIComponent(dirName)}?role=director`}
+                        className="font-medium text-[#F2C97D] underline-offset-4 hover:underline"
+                      >
+                        {dirName}
+                      </Link>
+                      {idx < arr.length - 1 && <span>/</span>}
+                    </span>
+                  ))}
+                </span>
               </div>
             </div>
 
@@ -282,26 +316,71 @@ export default async function MovieDetailPage({
                 剧情简介
               </h2>
               <p>{movie.synopsis}</p>
-              {movie.cast.length > 0 && (
-                <p className="text-xs text-[#9BA2B2]">
-                  <span className="text-[#697082]">主演阵容：</span>
-                  {movie.cast.join(" / ")}
-                </p>
-              )}
               {movie.awards.length > 0 && (
                 <div className="flex flex-wrap gap-2 pt-2">
-                  {movie.awards.map((award) => (
-                    <span
-                      key={award}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5A93C]/25 bg-[#19150C] px-3 py-1 text-xs text-[#F2C97D]"
-                    >
-                      <Award className="h-3.5 w-3.5" />
-                      {award}
-                    </span>
-                  ))}
+                  {movie.awards.map((award) => {
+                    const matchedFest = getFestivalForAwardText(award);
+                    if (matchedFest) {
+                      return (
+                        <Link
+                          key={award}
+                          href={`/festivals/${matchedFest.slug}`}
+                          title={`浏览「${matchedFest.name}」荣誉片单`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5A93C]/30 bg-[#19150C] px-3 py-1 text-xs text-[#F2C97D] transition-all hover:border-[#E5A93C]/70 hover:bg-[#261E0E]"
+                        >
+                          <Award className="h-3.5 w-3.5" />
+                          <span>{award}</span>
+                          <ExternalLink className="h-3 w-3 opacity-60" />
+                        </Link>
+                      );
+                    }
+                    return (
+                      <span
+                        key={award}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5A93C]/25 bg-[#19150C] px-3 py-1 text-xs text-[#F2C97D]"
+                      >
+                        <Award className="h-3.5 w-3.5" />
+                        {award}
+                      </span>
+                    );
+                  })}
                 </div>
               )}
+
+              {(() => {
+                const relatedCols = getCollectionsForMovie(movie.id);
+                if (relatedCols.length === 0) return null;
+                return (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-xs text-[#7E8696]">收录于策展专题：</span>
+                    {relatedCols.map((col) => (
+                      <Link
+                        key={col.slug}
+                        href={`/collections/${col.slug}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs transition-all hover:brightness-110"
+                        style={{
+                          borderColor: `${col.accentColor}40`,
+                          backgroundColor: `${col.accentColor}12`,
+                          color: col.accentColor,
+                        }}
+                      >
+                        <span className="font-mono text-[10px] opacity-80">
+                          {col.issueNumber}
+                        </span>
+                        <span>{col.title}</span>
+                        <ExternalLink className="h-3 w-3 opacity-70" />
+                      </Link>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
+
+            {/* Single Official Trailer Screening Stage */}
+            <TrailerSection movie={movie} />
+
+            {/* Dedicated Cast & Director Section */}
+            <CastAndCrewSection movie={movie} />
 
             <div className="flex flex-wrap items-center gap-2.5 border-t border-white/10 pt-5">
               <span className="text-xs text-[#697082]">跨平台检索直达：</span>

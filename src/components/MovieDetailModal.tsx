@@ -12,28 +12,43 @@ import {
   Flame,
   Globe,
   Loader2,
+  Play,
   Radar,
   Sparkles,
   Star,
   Trash2,
   X,
 } from "lucide-react";
+import { getCollectionsForMovie } from "@/data/collections";
+import { getFestivalForAwardText } from "@/data/festivals";
+import { CastAndCrewSection } from "@/components/CastAndCrewSection";
 import { MoviePoster } from "@/components/MoviePoster";
 import { ScoreRadarChart } from "@/components/ScoreRadarChart";
+import { TrailerSection } from "@/components/TrailerSection";
+import { parseDirectorNames } from "@/lib/people";
 import {
   formatPlatformScore,
   PLATFORM_META,
   PLATFORM_ORDER,
 } from "@/lib/scoring";
-import { EnrichedMovie, WatchlistEntry } from "@/types/movie";
+import {
+  EnrichedMovie,
+  FestivalSlug,
+  PersonRole,
+  WatchlistEntry,
+} from "@/types/movie";
 
 interface MovieDetailModalProps {
   movie: EnrichedMovie | null;
   similarMovies: EnrichedMovie[];
   watchlistEntry?: WatchlistEntry;
   loadingLiveDetail?: boolean;
+  autoPlayTrailer?: boolean;
+  filmCountMap?: Map<string, number>;
   onClose: () => void;
   onSelectMovie: (movie: EnrichedMovie) => void;
+  onSelectPerson?: (name: string, role: PersonRole) => void;
+  onSelectFestival?: (slug: FestivalSlug) => void;
   onUpsertWatchlist: (
     movie: EnrichedMovie,
     patch: Partial<Pick<WatchlistEntry, "status" | "userRating" | "note">>
@@ -46,8 +61,12 @@ export function MovieDetailModal({
   similarMovies,
   watchlistEntry,
   loadingLiveDetail = false,
+  autoPlayTrailer = false,
+  filmCountMap,
   onClose,
   onSelectMovie,
+  onSelectPerson,
+  onSelectFestival,
   onUpsertWatchlist,
   onRemoveWatchlist,
 }: MovieDetailModalProps) {
@@ -173,6 +192,21 @@ export function MovieDetailModal({
                   className="h-full w-full"
                 />
               </div>
+
+              {movie.trailer && (
+                <a
+                  href="#movie-trailer-section"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#E5A93C]/40 bg-[#E5A93C]/14 px-3.5 py-2.5 text-xs font-semibold text-[#F5D082] transition-all hover:bg-[#E5A93C]/24"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  观看官方预告片
+                  {movie.trailer.duration && (
+                    <span className="font-mono text-[11px] opacity-80">
+                      ({movie.trailer.duration})
+                    </span>
+                  )}
+                </a>
+              )}
 
               {/* Watchlist quick panel */}
               <div className="mt-4 rounded-2xl border border-white/10 bg-[#111520] p-3.5">
@@ -312,7 +346,30 @@ export function MovieDetailModal({
                     <Globe className="h-3.5 w-3.5 text-[#8D95A5]" />
                     {movie.countries.join(" / ")}
                   </span>
-                  <span>导演：{movie.director}</span>
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <span>导演：</span>
+                    {parseDirectorNames(movie.director).map((dirName, idx, arr) => (
+                      <React.Fragment key={dirName}>
+                        {onSelectPerson ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectPerson(dirName, "director")}
+                            className="font-medium text-[#F2C97D] underline-offset-4 hover:underline"
+                          >
+                            {dirName}
+                          </button>
+                        ) : (
+                          <Link
+                            href={`/person/${encodeURIComponent(dirName)}?role=director`}
+                            className="font-medium text-[#F2C97D] underline-offset-4 hover:underline"
+                          >
+                            {dirName}
+                          </Link>
+                        )}
+                        {idx < arr.length - 1 && <span>/</span>}
+                      </React.Fragment>
+                    ))}
+                  </span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -425,7 +482,7 @@ export function MovieDetailModal({
                 </p>
               </div>
 
-              {/* Synopsis & Cast & Awards */}
+              {/* Synopsis & Awards */}
               <div className="space-y-3 text-sm leading-relaxed text-[#B8BECB]">
                 <div>
                   <h3 className="mb-1 text-xs font-semibold tracking-wider text-[#8D95A5] uppercase">
@@ -434,27 +491,97 @@ export function MovieDetailModal({
                   <p>{movie.synopsis}</p>
                 </div>
 
-                {movie.cast.length > 0 && (
-                  <p className="text-xs text-[#9BA2B2]">
-                    <span className="text-[#697082]">主演：</span>
-                    {movie.cast.join(" / ")}
-                  </p>
-                )}
-
                 {movie.awards.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {movie.awards.map((award) => (
-                      <span
-                        key={award}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5A93C]/25 bg-[#19150C] px-2.5 py-1 text-xs text-[#F2C97D]"
-                      >
-                        <Award className="h-3.5 w-3.5" />
-                        {award}
-                      </span>
-                    ))}
+                    {movie.awards.map((award) => {
+                      const matchedFest = getFestivalForAwardText(award);
+                      if (matchedFest && onSelectFestival) {
+                        return (
+                          <button
+                            key={award}
+                            type="button"
+                            onClick={() => onSelectFestival(matchedFest.slug)}
+                            title={`查看「${matchedFest.name}」全部荣誉影片`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5A93C]/30 bg-[#19150C] px-2.5 py-1 text-xs text-[#F2C97D] transition-all hover:border-[#E5A93C]/70 hover:bg-[#261E0E]"
+                          >
+                            <Award className="h-3.5 w-3.5" />
+                            <span>{award}</span>
+                            <ExternalLink className="h-2.5 w-2.5 opacity-60" />
+                          </button>
+                        );
+                      }
+                      if (matchedFest) {
+                        return (
+                          <Link
+                            key={award}
+                            href={`/festivals/${matchedFest.slug}`}
+                            onClick={onClose}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5A93C]/30 bg-[#19150C] px-2.5 py-1 text-xs text-[#F2C97D] transition-all hover:border-[#E5A93C]/70 hover:bg-[#261E0E]"
+                          >
+                            <Award className="h-3.5 w-3.5" />
+                            <span>{award}</span>
+                            <ExternalLink className="h-2.5 w-2.5 opacity-60" />
+                          </Link>
+                        );
+                      }
+                      return (
+                        <span
+                          key={award}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E5A93C]/25 bg-[#19150C] px-2.5 py-1 text-xs text-[#F2C97D]"
+                        >
+                          <Award className="h-3.5 w-3.5" />
+                          {award}
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
+
+                {(() => {
+                  const relatedCols = getCollectionsForMovie(movie.id);
+                  if (relatedCols.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="text-[11px] text-[#7E8696]">
+                        收录于策展专题：
+                      </span>
+                      {relatedCols.map((col) => (
+                        <Link
+                          key={col.slug}
+                          href={`/collections/${col.slug}`}
+                          onClick={onClose}
+                          className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-all hover:brightness-110"
+                          style={{
+                            borderColor: `${col.accentColor}40`,
+                            backgroundColor: `${col.accentColor}12`,
+                            color: col.accentColor,
+                          }}
+                        >
+                          <span className="font-mono text-[10px] opacity-80">
+                            {col.issueNumber}
+                          </span>
+                          <span>{col.title}</span>
+                          <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+                        </Link>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
+
+              {/* Single Official Trailer Screening Stage */}
+              <TrailerSection
+                key={`trailer-${movie.id}-${autoPlayTrailer ? "auto" : "idle"}`}
+                movie={movie}
+                initialAutoPlay={autoPlayTrailer}
+              />
+
+              {/* Dedicated Director & Cast Interactive Cards */}
+              <CastAndCrewSection
+                movie={movie}
+                onSelectPerson={onSelectPerson}
+                filmCountMap={filmCountMap}
+              />
 
               {/* External multi-platform links */}
               <div className="flex flex-wrap items-center gap-2 border-t border-white/8 pt-4">

@@ -8,11 +8,13 @@ import {
   Dices,
   Film,
   Flame,
+  Play,
   Radar,
   Sparkles,
 } from "lucide-react";
 import { MoviePoster } from "@/components/MoviePoster";
 import { ScoreRadarChart } from "@/components/ScoreRadarChart";
+import { parseDirectorNames } from "@/lib/people";
 import { EnrichedMovie } from "@/types/movie";
 
 interface HeroSpotlightProps {
@@ -20,6 +22,8 @@ interface HeroSpotlightProps {
   activeIndex: number;
   onChangeIndex: (idx: number) => void;
   onSelectMovie: (movie: EnrichedMovie) => void;
+  onPlayTrailer?: (movie: EnrichedMovie) => void;
+  onSelectDirector?: (name: string) => void;
   onBlindBox: () => void;
   isInWatchlist: boolean;
   onToggleWatchlist: (movie: EnrichedMovie) => void;
@@ -30,6 +34,8 @@ export function HeroSpotlight({
   activeIndex,
   onChangeIndex,
   onSelectMovie,
+  onPlayTrailer,
+  onSelectDirector,
   onBlindBox,
   isInWatchlist,
   onToggleWatchlist,
@@ -122,8 +128,29 @@ export function HeroSpotlight({
           <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[#F7F4ED] sm:text-4xl lg:text-[42px] lg:leading-[1.14]">
             {movie.title}
           </h1>
-          <p className="mt-1.5 font-editorial text-sm italic text-[#A1A7B5] sm:text-base">
-            {movie.originalTitle} · {movie.year} · {movie.director} · {movie.runtime} 分钟
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 font-editorial text-sm italic text-[#A1A7B5] sm:text-base">
+            <span>{movie.originalTitle}</span>
+            <span>·</span>
+            <span>{movie.year}</span>
+            <span>·</span>
+            {parseDirectorNames(movie.director).map((dirName, idx, arr) => (
+              <React.Fragment key={dirName}>
+                {onSelectDirector ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectDirector(dirName)}
+                    className="not-italic font-sans text-sm font-medium text-[#F2C97D] underline-offset-4 hover:underline"
+                  >
+                    {dirName}
+                  </button>
+                ) : (
+                  <span>{dirName}</span>
+                )}
+                {idx < arr.length - 1 && <span>/</span>}
+              </React.Fragment>
+            ))}
+            <span>·</span>
+            <span>{movie.runtime} 分钟</span>
           </p>
 
           <p className="mt-4 border-l-2 border-[#E5A93C]/70 pl-3.5 text-sm leading-relaxed text-[#E6DFD2] sm:text-[15px]">
@@ -141,21 +168,32 @@ export function HeroSpotlight({
             )}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => onSelectMovie(movie)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#E5A93C] px-5 py-2.5 text-sm font-semibold text-[#0B0C0E] shadow-lg shadow-[#E5A93C]/20 transition-all hover:bg-[#F1BC59] active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5A93C] px-4 py-2.5 text-[13px] font-semibold text-[#0B0C0E] shadow-lg shadow-[#E5A93C]/20 transition-all hover:bg-[#F1BC59] active:scale-[0.98]"
             >
               <Radar className="h-4 w-4" />
-              展开五平台雷达与详情
+              雷达与详情
               <ChevronRight className="h-4 w-4" />
             </button>
+
+            {movie.trailer && onPlayTrailer && (
+              <button
+                type="button"
+                onClick={() => onPlayTrailer(movie)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/18 bg-white/[0.06] px-3.5 py-2.5 text-[13px] font-medium text-[#F7F4ED] transition-all hover:border-[#E5A93C]/50 hover:bg-white/[0.12] active:scale-[0.98]"
+              >
+                <Play className="h-3.5 w-3.5 fill-current text-[#E5A93C]" />
+                播放预告
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => onToggleWatchlist(movie)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-[13px] font-medium transition-all ${
                 isInWatchlist
                   ? "border-[#E5A93C]/50 bg-[#E5A93C]/15 text-[#F5D082]"
                   : "border-white/15 bg-white/[0.04] text-[#E6E2D8] hover:border-white/25 hover:bg-white/[0.08]"
@@ -177,10 +215,10 @@ export function HeroSpotlight({
             <button
               type="button"
               onClick={onBlindBox}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#2DD4BF]/30 bg-[#2DD4BF]/10 px-4 py-2.5 text-sm font-medium text-[#5EEAD4] transition-all hover:bg-[#2DD4BF]/20 active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2DD4BF]/30 bg-[#2DD4BF]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#5EEAD4] transition-all hover:bg-[#2DD4BF]/20 active:scale-[0.98]"
             >
               <Dices className="h-4 w-4" />
-              盲盒抽一部好片
+              盲盒抽片
             </button>
           </div>
         </div>

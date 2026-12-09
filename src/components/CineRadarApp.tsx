@@ -8,10 +8,14 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import Link from "next/link";
 import {
+  ArrowUpRight,
   Award,
   Bookmark,
+  BookOpen,
   CheckCircle2,
+  Clapperboard,
   Compass,
   Database,
   Dices,
@@ -23,14 +27,19 @@ import {
   SlidersHorizontal,
   Sparkles,
   Star,
+  Trophy,
+  Users,
   X,
 } from "lucide-react";
+import { RESOLVED_COLLECTIONS } from "@/data/collections";
 import {
   ALL_DECADES,
   ALL_GENRES,
   ALL_REGIONS,
 } from "@/data/curated-movies";
+import { CuratedCollectionCard } from "@/components/CuratedCollectionCard";
 import { DataSourceModal } from "@/components/DataSourceModal";
+import { FestivalHonorSection } from "@/components/FestivalHonorSection";
 import { GemScatterRadar } from "@/components/GemScatterRadar";
 import { HeroSpotlight } from "@/components/HeroSpotlight";
 import { MovieCard } from "@/components/MovieCard";
@@ -38,13 +47,22 @@ import { MovieDetailModal } from "@/components/MovieDetailModal";
 import { MoviePoster } from "@/components/MoviePoster";
 import { PolarizingClashCard } from "@/components/PolarizingClashCard";
 import { useWatchlist } from "@/hooks/useWatchlist";
+import {
+  buildPersonFilmography,
+  getFeaturedPeople,
+  getPersonAvatarStyle,
+  getPersonFilmCountMap,
+  movieMatchesPerson,
+} from "@/lib/people";
 import { getSimilarMovies } from "@/lib/scoring";
 import {
   ApiMoviesResponse,
   ApiStatusResponse,
   DiscoveryTab,
   EnrichedMovie,
+  FestivalSlug,
   FilterState,
+  PersonRole,
   SortOption,
 } from "@/types/movie";
 
@@ -94,6 +112,8 @@ const DEFAULT_FILTERS: FilterState = {
   decade: "全部年代",
   minScore: 0,
   sortBy: "hidden-gem",
+  person: "",
+  personRole: "all",
 };
 
 const QUICK_MOOD_CHIPS = [
@@ -108,13 +128,27 @@ const QUICK_MOOD_CHIPS = [
 interface CineRadarAppProps {
   initialMovies: EnrichedMovie[];
   initialStatus: ApiStatusResponse;
+  initialPerson?: string;
+  initialPersonRole?: "all" | PersonRole;
+  initialTab?: DiscoveryTab;
+  initialFestival?: FestivalSlug;
 }
 
 export function CineRadarApp({
   initialMovies,
   initialStatus,
+  initialPerson = "",
+  initialPersonRole = "all",
+  initialTab = "discover",
+  initialFestival = "cannes",
 }: CineRadarAppProps) {
-  const [movies, setMovies] = useState<EnrichedMovie[]>(initialMovies);
+  const [movies, setMovies] = useState<EnrichedMovie[]>(() =>
+    initialPerson
+      ? initialMovies.filter((m) =>
+          movieMatchesPerson(m, initialPerson, initialPersonRole)
+        )
+      : initialMovies
+  );
   const [status, setStatus] = useState<ApiStatusResponse>(initialStatus);
   const [sourceTag, setSourceTag] = useState<ApiMoviesResponse["source"]>(
     initialStatus.tmdbConfigured ? "hybrid" : "curated"
@@ -122,17 +156,24 @@ export function CineRadarApp({
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<DiscoveryTab>("discover");
+  const [activeTab, setActiveTab] = useState<DiscoveryTab>(initialTab);
+  const [activeFestivalSlug, setActiveFestivalSlug] =
+    useState<FestivalSlug>(initialFestival);
   const [polarFilter, setPolarFilter] = useState<"all" | "east" | "critic">(
     "all"
   );
   const [watchlistFilter, setWatchlistFilter] = useState<
     "all" | "want" | "watched"
   >("all");
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<FilterState>({
+    ...DEFAULT_FILTERS,
+    person: initialPerson,
+    personRole: initialPersonRole,
+  });
   const [heroIdx, setHeroIdx] = useState(0);
 
   const [selectedMovie, setSelectedMovie] = useState<EnrichedMovie | null>(null);
+  const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
   const [loadingLiveDetail, setLoadingLiveDetail] = useState(false);
   const [blindBoxToast, setBlindBoxToast] = useState<string | null>(null);
   const [lastBlindId, setLastBlindId] = useState<string | null>(null);
@@ -192,6 +233,12 @@ export function CineRadarApp({
         const params = new URLSearchParams();
         if (currentFilters.query.trim()) {
           params.set("q", currentFilters.query.trim());
+        }
+        if (currentFilters.person.trim()) {
+          params.set("person", currentFilters.person.trim());
+          if (currentFilters.personRole !== "all") {
+            params.set("personRole", currentFilters.personRole);
+          }
         }
         if (currentFilters.genre !== "全部类型") {
           params.set("genre", currentFilters.genre);
@@ -282,7 +329,8 @@ export function CineRadarApp({
   };
 
   const handleSelectMovie = useCallback(
-    async (movie: EnrichedMovie) => {
+    async (movie: EnrichedMovie, playTrailer = false) => {
+      setAutoPlayTrailer(playTrailer);
       setSelectedMovie(movie);
       // If TMDB or OMDb is active, enrich movie detail on the fly
       if (
@@ -390,8 +438,46 @@ export function CineRadarApp({
     return getSimilarMovies(selectedMovie, pool, 4);
   }, [selectedMovie, movies, initialMovies]);
 
+  const filmCountMap = useMemo(() => {
+    const merged = new Map<string, EnrichedMovie>();
+    for (const m of initialMovies) merged.set(m.id, m);
+    for (const m of movies) merged.set(m.id, m);
+    return getPersonFilmCountMap(Array.from(merged.values()));
+  }, [initialMovies, movies]);
+
+  const featuredPeople = useMemo(
+    () => getFeaturedPeople(initialMovies),
+    [initialMovies]
+  );
+
+  const activePersonProfile = useMemo(() => {
+    if (!filters.person.trim()) return null;
+    const merged = new Map<string, EnrichedMovie>();
+    for (const m of initialMovies) merged.set(m.id, m);
+    for (const m of movies) merged.set(m.id, m);
+    return buildPersonFilmography(filters.person, Array.from(merged.values()));
+  }, [filters.person, initialMovies, movies]);
+
+  const handleSelectPersonFilter = useCallback(
+    (name: string, role: "all" | PersonRole = "all") => {
+      setSelectedMovie(null);
+      setActiveTab("discover");
+      setFilters((prev) => ({
+        ...DEFAULT_FILTERS,
+        sortBy: prev.sortBy,
+        person: name,
+        personRole: role,
+      }));
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    },
+    []
+  );
+
   const hasActiveFilters =
     filters.query !== "" ||
+    filters.person !== "" ||
     filters.genre !== "全部类型" ||
     filters.region !== "全部地区" ||
     filters.decade !== "全部年代" ||
@@ -451,6 +537,12 @@ export function CineRadarApp({
       icon: <Compass className="h-4 w-4" />,
     },
     {
+      id: "collections",
+      label: "策展专题",
+      icon: <BookOpen className="h-4 w-4" />,
+      badge: `${RESOLVED_COLLECTIONS.length}期`,
+    },
+    {
       id: "hidden-gems",
       label: "冷门遗珠榜",
       icon: <Sparkles className="h-4 w-4" />,
@@ -460,6 +552,11 @@ export function CineRadarApp({
       id: "polarizing",
       label: "口碑分歧雷达",
       icon: <Flame className="h-4 w-4" />,
+    },
+    {
+      id: "festivals",
+      label: "电影节荣誉",
+      icon: <Trophy className="h-4 w-4" />,
     },
     {
       id: "hall-of-fame",
@@ -473,6 +570,11 @@ export function CineRadarApp({
       badge: watchlist.hydrated && watchlist.count > 0 ? watchlist.count : undefined,
     },
   ];
+
+  const showFilterToolbar =
+    activeTab !== "watchlist" &&
+    activeTab !== "collections" &&
+    activeTab !== "festivals";
 
   const activeFeaturedMovie = featuredMovies[heroIdx] ?? featuredMovies[0];
 
@@ -519,7 +621,13 @@ export function CineRadarApp({
                 onChange={(e) => {
                   const val = e.target.value;
                   setFilters((prev) => ({ ...prev, query: val }));
-                  if (activeTab === "watchlist") setActiveTab("discover");
+                  if (
+                    activeTab === "watchlist" ||
+                    activeTab === "collections" ||
+                    activeTab === "festivals"
+                  ) {
+                    setActiveTab("discover");
+                  }
                 }}
                 placeholder={
                   status.tmdbConfigured
@@ -595,17 +703,136 @@ export function CineRadarApp({
           </div>
         )}
 
-        {/* Hero Spotlight (shown on Discover tab when not actively searching) */}
-        {activeTab === "discover" && !filters.query && activeFeaturedMovie && (
-          <HeroSpotlight
-            featuredMovies={featuredMovies}
-            activeIndex={heroIdx}
-            onChangeIndex={setHeroIdx}
-            onSelectMovie={handleSelectMovie}
-            onBlindBox={handleBlindBox}
-            isInWatchlist={Boolean(watchlist.entries[activeFeaturedMovie.id])}
-            onToggleWatchlist={watchlist.toggleWant}
-          />
+        {/* Hero Spotlight (shown on Discover tab when not actively searching or filtering by person) */}
+        {activeTab === "discover" &&
+          !filters.query &&
+          !filters.person &&
+          activeFeaturedMovie && (
+            <HeroSpotlight
+              featuredMovies={featuredMovies}
+              activeIndex={heroIdx}
+              onChangeIndex={setHeroIdx}
+              onSelectMovie={(m) => void handleSelectMovie(m, false)}
+              onPlayTrailer={(m) => void handleSelectMovie(m, true)}
+              onSelectDirector={(dirName) =>
+                handleSelectPersonFilter(dirName, "director")
+              }
+              onBlindBox={handleBlindBox}
+              isInWatchlist={Boolean(watchlist.entries[activeFeaturedMovie.id])}
+              onToggleWatchlist={watchlist.toggleWant}
+            />
+          )}
+
+        {/* Active Person Focus Banner when filtering by Director / Actor */}
+        {activePersonProfile && activeTab !== "watchlist" && (
+          <section className="animate-cinema-in overflow-hidden rounded-3xl border border-[#E5A93C]/30 bg-gradient-to-r from-[#1D160A]/90 via-[#111520] to-[#0E1118] p-5 sm:p-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="flex items-center gap-4">
+                {(() => {
+                  const av = getPersonAvatarStyle(activePersonProfile.name);
+                  return (
+                    <div
+                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border bg-gradient-to-br font-editorial text-lg font-semibold ${av.bg} ${av.ring}`}
+                    >
+                      {av.initials}
+                    </div>
+                  );
+                })()}
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E5A93C]/18 px-2.5 py-0.5 text-[11px] font-medium text-[#F5D082]">
+                      <Users className="h-3 w-3" />
+                      按影人浏览作品
+                    </span>
+                    <span className="font-mono text-xs text-[#A1A7B5]">
+                      平均综合分{" "}
+                      <strong className="text-[#E5A93C]">
+                        {activePersonProfile.stats.avgConsensus > 0
+                          ? activePersonProfile.stats.avgConsensus.toFixed(1)
+                          : "—"}
+                      </strong>
+                    </span>
+                    <span className="font-mono text-xs text-[#A1A7B5]">
+                      共 {activePersonProfile.stats.totalMovies} 部
+                    </span>
+                  </div>
+                  <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#F7F4ED] sm:text-3xl">
+                    {activePersonProfile.name}
+                  </h2>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Role filter toggle */}
+                <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/35 p-1">
+                  {[
+                    {
+                      id: "all" as const,
+                      label: `全部 (${activePersonProfile.allMovies.length})`,
+                    },
+                    ...(activePersonProfile.directedMovies.length > 0
+                      ? [
+                          {
+                            id: "director" as const,
+                            label: `执导 (${activePersonProfile.directedMovies.length})`,
+                          },
+                        ]
+                      : []),
+                    ...(activePersonProfile.actedMovies.length > 0
+                      ? [
+                          {
+                            id: "actor" as const,
+                            label: `参演 (${activePersonProfile.actedMovies.length})`,
+                          },
+                        ]
+                      : []),
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setFilters((prev) => ({ ...prev, personRole: opt.id }))
+                      }
+                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                        filters.personRole === opt.id
+                          ? "bg-[#E5A93C] text-[#090A0D]"
+                          : "text-[#A1A7B5] hover:text-white"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <Link
+                  href={`/person/${encodeURIComponent(activePersonProfile.name)}${
+                    filters.personRole !== "all"
+                      ? `?role=${filters.personRole}`
+                      : ""
+                  }`}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#E5A93C]/40 bg-[#E5A93C]/12 px-3.5 py-2 text-xs font-medium text-[#F5D082] transition-colors hover:bg-[#E5A93C]/22"
+                >
+                  完整影人档案与合作图谱
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      person: "",
+                      personRole: "all",
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-white/[0.05] px-3 py-2 text-xs text-[#CBD5E1] transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  清除影人
+                </button>
+              </div>
+            </div>
+          </section>
         )}
 
         {/* Discovery Channel Tabs */}
@@ -674,7 +901,7 @@ export function CineRadarApp({
           )}
 
           {/* Filter Toolbar (for discovery/hidden-gems/hall-of-fame/polarizing) */}
-          {activeTab !== "watchlist" && (
+          {showFilterToolbar && (
             <div className="space-y-3 rounded-2xl border border-white/8 bg-[#0E1118]/90 p-4">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8D95A5]">
@@ -789,37 +1016,115 @@ export function CineRadarApp({
                 )}
               </div>
 
-              {/* Quick mood tags */}
-              <div className="flex flex-wrap items-center gap-1.5 border-t border-white/6 pt-2.5">
-                <span className="mr-1 text-[11px] text-[#697082]">
-                  快捷灵感：
-                </span>
-                {QUICK_MOOD_CHIPS.map((chip) => {
-                  const active = filters.query === chip.query;
-                  return (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      onClick={() =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          query: active ? "" : chip.query,
-                        }))
-                      }
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-all ${
-                        active
-                          ? "border-[#E5A93C]/55 bg-[#E5A93C]/18 text-[#F5D082]"
-                          : "border-white/8 bg-white/[0.03] text-[#9BA2B2] hover:border-white/20 hover:text-white"
-                      }`}
-                    >
-                      #{chip.label}
-                    </button>
-                  );
-                })}
+              {/* Quick mood tags & featured directors/actors */}
+              <div className="space-y-2 border-t border-white/6 pt-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[11px] text-[#697082]">
+                    快捷灵感：
+                  </span>
+                  {QUICK_MOOD_CHIPS.map((chip) => {
+                    const active = filters.query === chip.query;
+                    return (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() =>
+                          setFilters((prev) => ({
+                            ...prev,
+                            query: active ? "" : chip.query,
+                          }))
+                        }
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-all ${
+                          active
+                            ? "border-[#E5A93C]/55 bg-[#E5A93C]/18 text-[#F5D082]"
+                            : "border-white/8 bg-white/[0.03] text-[#9BA2B2] hover:border-white/20 hover:text-white"
+                        }`}
+                      >
+                        #{chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {featuredPeople.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 inline-flex items-center gap-1 text-[11px] text-[#697082]">
+                      <Clapperboard className="h-3 w-3 text-[#E5A93C]" />
+                      热门影人：
+                    </span>
+                    {featuredPeople.map((p) => {
+                      const active = filters.person === p.name;
+                      return (
+                        <button
+                          key={`${p.role}-${p.name}`}
+                          type="button"
+                          onClick={() =>
+                            active
+                              ? setFilters((prev) => ({
+                                  ...prev,
+                                  person: "",
+                                  personRole: "all",
+                                }))
+                              : handleSelectPersonFilter(p.name, p.role)
+                          }
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition-all ${
+                            active
+                              ? "border-[#2DD4BF]/55 bg-[#2DD4BF]/18 text-[#99F6E4]"
+                              : "border-white/8 bg-white/[0.03] text-[#B6BCC9] hover:border-[#E5A93C]/40 hover:text-[#F5D082]"
+                          }`}
+                        >
+                          <span>{p.name}</span>
+                          <span className="text-[9px] opacity-65">
+                            {p.role === "director" ? "导" : "演"}·{p.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
         </section>
+
+        {/* TAB: EDITORIAL CURATED COLLECTIONS */}
+        {activeTab === "collections" && (
+          <section className="space-y-6 animate-cinema-in">
+            <div className="rounded-3xl border border-[#E5A93C]/25 bg-gradient-to-r from-[#1D160A]/85 via-[#10141E] to-[#0E1118] p-6 sm:p-7">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wider text-[#F5D082] uppercase">
+                <BookOpen className="h-4 w-4" />
+                <span>Editorial Pathways · 影探编辑部策展专题</span>
+              </div>
+              <h2 className="mt-1.5 font-editorial text-2xl font-semibold text-[#F7F4ED] sm:text-3xl">
+                像翻阅独立电影期刊一样，按主题与情绪系统刷片
+              </h2>
+              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#A1A7B5] sm:text-sm">
+                每一期专题均由编辑部编排推荐放映顺位、撰写逐片入选导读，并自动联动你的「已看过」片单记录实时集邮进度。
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {RESOLVED_COLLECTIONS.map((col) => (
+                <CuratedCollectionCard
+                  key={col.slug}
+                  collection={col}
+                  watchlistEntries={watchlist.entries}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* TAB: FILM FESTIVAL HONORS WALL */}
+        {activeTab === "festivals" && (
+          <FestivalHonorSection
+            activeSlug={activeFestivalSlug}
+            onChangeSlug={setActiveFestivalSlug}
+            watchlistEntries={watchlist.entries}
+            onSelectMovie={(m) => void handleSelectMovie(m, false)}
+            onToggleWatchlist={watchlist.toggleWant}
+          />
+        )}
 
         {/* TAB 1: HIDDEN GEMS SCATTER + RANKED GRID */}
         {activeTab === "hidden-gems" && (
@@ -947,17 +1252,73 @@ export function CineRadarApp({
 
         {/* TAB 4: MAIN DISCOVERY GRID */}
         {activeTab === "discover" && (
-          <section className="space-y-4 animate-cinema-in">
-            <div className="flex items-center justify-between">
-              <h2 className="font-editorial text-2xl font-semibold text-[#F7F4ED]">
-                {filters.query
-                  ? `「${filters.query}」的全网发掘结果`
-                  : "全网高分电影发掘池"}
-              </h2>
-              <span className="text-xs text-[#7E8696]">
-                点击任意电影卡片，展开五维评分雷达与影探笔记
-              </span>
-            </div>
+          <section className="space-y-8 animate-cinema-in">
+            {/* Editorial Curated Collections Preview Strip (only when unfiltered on Discover) */}
+            {!hasActiveFilters && (
+              <div className="space-y-3.5">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-[#E5A93C] uppercase">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>Editorial Pathways · 本期推荐策展</span>
+                    </div>
+                    <h2 className="mt-0.5 font-editorial text-xl font-semibold text-[#F7F4ED] sm:text-2xl">
+                      编辑部主题策展专题
+                    </h2>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("festivals")}
+                      className="inline-flex items-center gap-1 text-[#A1A7B5] transition-colors hover:text-[#F5D082]"
+                    >
+                      <Trophy className="h-3.5 w-3.5 text-[#E5A93C]" />
+                      浏览电影节荣誉墙
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("collections")}
+                      className="inline-flex items-center gap-1 font-medium text-[#E5A93C] hover:underline"
+                    >
+                      查看全部 {RESOLVED_COLLECTIONS.length} 期专题
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {RESOLVED_COLLECTIONS.slice(0, 3).map((col) => (
+                    <CuratedCollectionCard
+                      key={col.slug}
+                      collection={col}
+                      watchlistEntries={watchlist.entries}
+                      compact
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-editorial text-2xl font-semibold text-[#F7F4ED]">
+                  {filters.person
+                    ? `${filters.person} 的${
+                        filters.personRole === "director"
+                          ? "执导"
+                          : filters.personRole === "actor"
+                            ? "参演"
+                            : "相关"
+                      }电影`
+                    : filters.query
+                      ? `「${filters.query}」的全网发掘结果`
+                      : "全网高分电影发掘池"}
+                </h2>
+                <span className="text-xs text-[#7E8696]">
+                  点击任意电影卡片，展开五维评分雷达与影探笔记
+                </span>
+              </div>
 
             {displayedMovies.length > 0 ? (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -1002,6 +1363,7 @@ export function CineRadarApp({
                 </div>
               </div>
             )}
+            </div>
           </section>
         )}
 
@@ -1236,9 +1598,24 @@ export function CineRadarApp({
           selectedMovie ? watchlist.entries[selectedMovie.id] : undefined
         }
         loadingLiveDetail={loadingLiveDetail}
-        onClose={() => setSelectedMovie(null)}
+        autoPlayTrailer={autoPlayTrailer}
+        filmCountMap={filmCountMap}
+        onClose={() => {
+          setSelectedMovie(null);
+          setAutoPlayTrailer(false);
+        }}
         onSelectMovie={(m) => {
-          void handleSelectMovie(m);
+          void handleSelectMovie(m, false);
+        }}
+        onSelectPerson={(name, role) => handleSelectPersonFilter(name, role)}
+        onSelectFestival={(slug) => {
+          setSelectedMovie(null);
+          setAutoPlayTrailer(false);
+          setActiveFestivalSlug(slug);
+          setActiveTab("festivals");
+          if (typeof window !== "undefined") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
         }}
         onUpsertWatchlist={watchlist.upsertEntry}
         onRemoveWatchlist={watchlist.removeEntry}

@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CURATED_MOVIES } from "@/data/curated-movies";
+import { movieMatchesPerson } from "@/lib/people";
 import {
   discoverTmdbHiddenGems,
   discoverTmdbTopRated,
+  fetchTmdbPersonFilmography,
   hasTmdbCredentials,
   resolveCredentials,
   searchTmdbMovies,
 } from "@/lib/tmdb";
-import { ApiMoviesResponse, EnrichedMovie } from "@/types/movie";
+import { ApiMoviesResponse, EnrichedMovie, PersonRole } from "@/types/movie";
 
 function matchesDecade(year: number, decade: string): boolean {
   if (!decade || decade === "全部年代") return true;
@@ -28,6 +30,8 @@ function filterAndSort(
     decade,
     minScore,
     sortBy,
+    person,
+    personRole,
   }: {
     query: string;
     genre: string;
@@ -35,11 +39,16 @@ function filterAndSort(
     decade: string;
     minScore: number;
     sortBy: string;
+    person: string;
+    personRole: "all" | PersonRole;
   }
 ): EnrichedMovie[] {
   const q = query.trim().toLowerCase();
 
   const filtered = movies.filter((m) => {
+    if (person.trim() && !movieMatchesPerson(m, person, personRole)) {
+      return false;
+    }
     if (q) {
       const hay = [
         m.title,
@@ -130,6 +139,10 @@ export async function GET(request: NextRequest) {
   const minScore = Number.parseFloat(sp.get("minScore") || "0") || 0;
   const sortBy = sp.get("sortBy") || "hidden-gem";
   const mode = sp.get("mode") || "discover";
+  const person = sp.get("person") || "";
+  const rawRole = sp.get("personRole") || "all";
+  const personRole: "all" | PersonRole =
+    rawRole === "director" || rawRole === "actor" ? rawRole : "all";
 
   const creds = resolveCredentials(request.headers);
   const tmdbConfigured = hasTmdbCredentials(creds);
@@ -142,7 +155,17 @@ export async function GET(request: NextRequest) {
   if (tmdbConfigured) {
     try {
       let liveResults: EnrichedMovie[] = [];
-      if (query.trim()) {
+      if (person.trim()) {
+        const personData = await fetchTmdbPersonFilmography(person.trim(), creds);
+        if (personData) {
+          liveResults =
+            personRole === "director"
+              ? personData.directedMovies
+              : personRole === "actor"
+                ? personData.actedMovies
+                : personData.allMovies;
+        }
+      } else if (query.trim()) {
         liveResults = await searchTmdbMovies(query.trim(), creds);
       } else if (mode === "hidden-gems") {
         liveResults = await discoverTmdbHiddenGems(creds);
@@ -151,14 +174,17 @@ export async function GET(request: NextRequest) {
       }
 
       if (liveResults.length > 0) {
-        // Put live TMDB hits first for search, or merge cleanly for discovery
-        pool = query.trim()
-          ? mergeMovies(liveResults, CURATED_MOVIES)
-          : mergeMovies(
-              liveResults.filter((m) => CURATED_MOVIES.some((c) => c.tmdbId === m.tmdbId)),
-              mergeMovies(CURATED_MOVIES, liveResults)
-            );
-        source = query.trim() ? "tmdb" : "hybrid";
+        // Put live TMDB hits first for search/person, or merge cleanly for discovery
+        pool =
+          query.trim() || person.trim()
+            ? mergeMovies(liveResults, CURATED_MOVIES)
+            : mergeMovies(
+                liveResults.filter((m) =>
+                  CURATED_MOVIES.some((c) => c.tmdbId === m.tmdbId)
+                ),
+                mergeMovies(CURATED_MOVIES, liveResults)
+              );
+        source = query.trim() || person.trim() ? "tmdb" : "hybrid";
       } else {
         notice = "TMDB 实时查询未返回结果，已自动回退到内置精选片库。";
       }
@@ -168,12 +194,14 @@ export async function GET(request: NextRequest) {
   }
 
   const movies = filterAndSort(pool, {
-    query: source === "tmdb" ? "" : query,
+    query: source === "tmdb" && !person.trim() ? "" : query,
     genre,
     region,
     decade,
     minScore,
     sortBy,
+    person: source === "tmdb" && person.trim() ? "" : person,
+    personRole,
   });
 
   const payload: ApiMoviesResponse = {

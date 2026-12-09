@@ -1,3 +1,4 @@
+import { CURATED_PRIMARY_TRAILERS } from "@/data/curated-trailers";
 import { EnrichedMovie, MovieBase } from "@/types/movie";
 import { enrichMovie } from "@/lib/scoring";
 
@@ -1732,6 +1733,7 @@ export const CURATED_MOVIES: EnrichedMovie[] = RAW_CURATED_MOVIES.map((movie) =>
   enrichMovie({
     ...movie,
     posterUrl: movie.posterUrl ?? `/posters/${movie.id}.jpg`,
+    trailer: movie.trailer ?? CURATED_PRIMARY_TRAILERS[movie.id] ?? null,
   })
 );
 
