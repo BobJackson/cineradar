@@ -1,0 +1,186 @@
+export type PlatformKey =
+  | "douban"
+  | "imdb"
+  | "rottenTomatoes"
+  | "tmdb"
+  | "metacritic";
+
+export interface PlatformScore {
+  /** Native value: 0-10 for douban/imdb/tmdb, 0-100 for rottenTomatoes/metacritic */
+  value: number | null;
+  /** Human readable vote count or review count, e.g. "42.8万" or "315K" */
+  votes?: string;
+  /** Raw numeric vote count when known */
+  voteCount?: number;
+  /** Whether this score came from live external API or curated baseline */
+  source?: "live" | "curated";
+  /** External link when available */
+  url?: string;
+}
+
+export interface MultiPlatformRatings {
+  douban: PlatformScore;
+  imdb: PlatformScore;
+  rottenTomatoes: PlatformScore;
+  tmdb: PlatformScore;
+  metacritic: PlatformScore;
+}
+
+export type PosterMotif =
+  | "moonlight"
+  | "neon-rain"
+  | "stairs"
+  | "horizon"
+  | "eclipse"
+  | "window"
+  | "curtain"
+  | "fog-coast"
+  | "prism"
+  | "flame"
+  | "vinyl"
+  | "spiral"
+  | "bridge"
+  | "monolith"
+  | "waves"
+  | "forest";
+
+export interface PosterPalette {
+  bg: string;
+  surface: string;
+  accent: string;
+  secondary: string;
+  glow: string;
+}
+
+export type RegionGroup =
+  | "华语"
+  | "日本"
+  | "韩国"
+  | "欧洲"
+  | "北美"
+  | "其他地区";
+
+export type DivergenceLevel = "consensus" | "moderate" | "polarizing";
+
+export type DiscoveryBadge = "hidden-gem" | "polarizing" | "consensus" | "critic-darling";
+
+export interface MovieBase {
+  id: string;
+  tmdbId?: number;
+  imdbId?: string;
+  title: string;
+  originalTitle: string;
+  year: number;
+  runtime: number; // minutes
+  region: RegionGroup;
+  countries: string[];
+  languages: string[];
+  genres: string[];
+  director: string;
+  cast: string[];
+  tagline: string;
+  synopsis: string;
+  curatorNote: string;
+  watchContext: string; // e.g., "深夜独处 · 微醺观影"
+  moods: string[];
+  awards: string[];
+  /** Mainstream exposure index 1-100 (lower = rarer / more underseen) */
+  exposureIndex: number;
+  ratings: MultiPlatformRatings;
+  posterUrl?: string | null;
+  backdropUrl?: string | null;
+  palette: PosterPalette;
+  motif: PosterMotif;
+  dataOrigin: "curated" | "tmdb" | "tmdb+omdb";
+  featured?: boolean;
+}
+
+export interface ComputedMetrics {
+  /** Weighted multi-platform consensus score on 0-10 scale */
+  consensusScore: number;
+  /** Number of platforms with valid scores */
+  platformCount: number;
+  /** Standard deviation across normalized 0-10 platform scores */
+  divergenceIndex: number;
+  divergenceLevel: DivergenceLevel;
+  /** Short editorial explanation of platform agreement or clash */
+  divergenceInsight: string;
+  /** Douban minus IMDb (positive = East Asian audience rates higher) */
+  eastWestGap: number | null;
+  /** Critics (RT/MTC avg) minus Audience (Douban/IMDb/TMDB avg) on 0-10 scale */
+  criticAudienceGap: number | null;
+  /** 0-100 score prioritizing high quality + low mainstream exposure */
+  hiddenGemScore: number;
+  /** Normalized 0-100 values for radar visualization */
+  normalizedRatings: Record<PlatformKey, number | null>;
+  /** Primary discovery badge */
+  primaryBadge: DiscoveryBadge;
+  /** Secondary badges */
+  badges: DiscoveryBadge[];
+}
+
+export interface EnrichedMovie extends MovieBase {
+  metrics: ComputedMetrics;
+}
+
+export type DiscoveryTab =
+  | "discover"
+  | "hidden-gems"
+  | "polarizing"
+  | "hall-of-fame"
+  | "watchlist";
+
+export type SortOption =
+  | "hidden-gem"
+  | "consensus"
+  | "divergence"
+  | "douban"
+  | "imdb"
+  | "newest";
+
+export interface FilterState {
+  query: string;
+  genre: string;
+  region: string;
+  decade: string;
+  minScore: number;
+  sortBy: SortOption;
+}
+
+export interface WatchlistEntry {
+  movieId: string;
+  status: "want" | "watched";
+  userRating?: number; // 1-5 stars
+  note?: string;
+  updatedAt: number;
+  snapshot?: {
+    title: string;
+    originalTitle: string;
+    year: number;
+    director: string;
+    region: RegionGroup;
+    genres: string[];
+    consensusScore: number;
+    posterUrl?: string | null;
+    palette: PosterPalette;
+    motif: PosterMotif;
+  };
+}
+
+export interface ApiMoviesResponse {
+  movies: EnrichedMovie[];
+  source: "curated" | "tmdb" | "hybrid";
+  tmdbConfigured: boolean;
+  omdbConfigured: boolean;
+  total: number;
+  notice?: string;
+}
+
+export interface ApiStatusResponse {
+  tmdbConfigured: boolean;
+  omdbConfigured: boolean;
+  tmdbLiveReachable: boolean;
+  mode: "curated" | "tmdb" | "tmdb+omdb";
+  curatedCount: number;
+  message: string;
+}
