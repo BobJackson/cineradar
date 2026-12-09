@@ -206,6 +206,7 @@ export interface EnrichedMovie extends MovieBase {
 export type DiscoveryTab =
   | "discover"
   | "collections"
+  | "atlas"
   | "hidden-gems"
   | "polarizing"
   | "festivals"

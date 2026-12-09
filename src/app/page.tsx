@@ -11,6 +11,7 @@ import {
 const VALID_TABS: DiscoveryTab[] = [
   "discover",
   "collections",
+  "atlas",
   "hidden-gems",
   "polarizing",
   "festivals",

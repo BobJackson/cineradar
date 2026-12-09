@@ -20,6 +20,7 @@ import {
   Database,
   Dices,
   Flame,
+  Globe2,
   Loader2,
   Radar,
   RotateCcw,
@@ -37,6 +38,7 @@ import {
   ALL_GENRES,
   ALL_REGIONS,
 } from "@/data/curated-movies";
+import { CinemaFilmTimeline } from "@/components/CinemaFilmTimeline";
 import { CuratedCollectionCard } from "@/components/CuratedCollectionCard";
 import { DataSourceModal } from "@/components/DataSourceModal";
 import { FestivalHonorSection } from "@/components/FestivalHonorSection";
@@ -46,6 +48,7 @@ import { MovieCard } from "@/components/MovieCard";
 import { MovieDetailModal } from "@/components/MovieDetailModal";
 import { MoviePoster } from "@/components/MoviePoster";
 import { PolarizingClashCard } from "@/components/PolarizingClashCard";
+import { WorldCinemaAtlas } from "@/components/WorldCinemaAtlas";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import {
   buildPersonFilmography,
@@ -543,6 +546,12 @@ export function CineRadarApp({
       badge: `${RESOLVED_COLLECTIONS.length}期`,
     },
     {
+      id: "atlas",
+      label: "世界影图",
+      icon: <Globe2 className="h-4 w-4" />,
+      badge: "胶片轴",
+    },
+    {
       id: "hidden-gems",
       label: "冷门遗珠榜",
       icon: <Sparkles className="h-4 w-4" />,
@@ -574,6 +583,7 @@ export function CineRadarApp({
   const showFilterToolbar =
     activeTab !== "watchlist" &&
     activeTab !== "collections" &&
+    activeTab !== "atlas" &&
     activeTab !== "festivals";
 
   const activeFeaturedMovie = featuredMovies[heroIdx] ?? featuredMovies[0];
@@ -624,6 +634,7 @@ export function CineRadarApp({
                   if (
                     activeTab === "watchlist" ||
                     activeTab === "collections" ||
+                    activeTab === "atlas" ||
                     activeTab === "festivals"
                   ) {
                     setActiveTab("discover");
@@ -1115,6 +1126,36 @@ export function CineRadarApp({
           </section>
         )}
 
+        {/* TAB: WORLD CINEMA ATLAS + 1957–2025 FILMSTRIP TIMELINE */}
+        {activeTab === "atlas" && (
+          <div className="space-y-8 animate-cinema-in">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9BA2B2]">
+              <span>
+                点选伊朗、北欧、阿根廷、日本、中国台湾等 14 个影史坐标，并向下横向拖拽 1957–2025 胶片时间轴
+              </span>
+              <Link
+                href="/atlas"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E5A93C]/35 bg-[#E5A93C]/10 px-3 py-1.5 font-medium text-[#F5D082] transition-colors hover:bg-[#E5A93C]/20"
+              >
+                打开独立影图展馆页
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <WorldCinemaAtlas
+              watchlistEntries={watchlist.entries}
+              onSelectMovie={(m, playTrailer) =>
+                void handleSelectMovie(m, Boolean(playTrailer))
+              }
+              onToggleWatchlist={watchlist.toggleWant}
+            />
+
+            <CinemaFilmTimeline
+              onSelectMovie={(m) => void handleSelectMovie(m, false)}
+            />
+          </div>
+        )}
+
         {/* TAB: FILM FESTIVAL HONORS WALL */}
         {activeTab === "festivals" && (
           <FestivalHonorSection
@@ -1267,7 +1308,15 @@ export function CineRadarApp({
                     </h2>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("atlas")}
+                      className="inline-flex items-center gap-1 text-[#A1A7B5] transition-colors hover:text-[#F5D082]"
+                    >
+                      <Globe2 className="h-3.5 w-3.5 text-[#E5A93C]" />
+                      世界电影地理版图 &amp; 胶片轴
+                    </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab("festivals")}
