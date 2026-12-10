@@ -49,11 +49,39 @@ export interface DbStats {
   lastSyncRuns: SyncRunRecord[];
 }
 
+function runWithSqliteBusyRetry<T>(fn: () => T, maxAttempts = 6): T {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      return fn();
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/database is locked|SQLITE_BUSY/i.test(msg) || attempt === maxAttempts - 1) {
+        throw err;
+      }
+      // Brief synchronous backoff so parallel Next.js build workers serialize cleanly
+      const waitMs = 60 * (attempt + 1) + Math.floor(Math.random() * 80);
+      try {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+      } catch {
+        const end = Date.now() + waitMs;
+        while (Date.now() < end) {
+          // fallback spin
+        }
+      }
+    }
+  }
+  throw lastErr;
+}
+
 function getDb(): DatabaseSync {
   if (!singletonDb) {
     fs.mkdirSync(DB_DIR, { recursive: true });
-    singletonDb = new DatabaseSync(DB_PATH);
-    singletonDb.exec(`
+    const db = new DatabaseSync(DB_PATH);
+    db.exec("PRAGMA busy_timeout = 15000;");
+    runWithSqliteBusyRetry(() => {
+      db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
 
@@ -118,10 +146,12 @@ function getDb(): DatabaseSync {
         created_at TEXT NOT NULL
       );
     `);
+    });
+    singletonDb = db;
   }
 
   if (!seededInProcess) {
-    ensureSeeded(singletonDb);
+    runWithSqliteBusyRetry(() => ensureSeeded(singletonDb!));
     seededInProcess = true;
   }
 
@@ -259,7 +289,7 @@ function upsertWithDb(db: DatabaseSync, movies: EnrichedMovie[]): number {
   const now = new Date().toISOString();
   let count = 0;
 
-  db.exec("BEGIN");
+  db.exec("BEGIN IMMEDIATE");
   try {
     for (const m of movies) {
       stmt.run(

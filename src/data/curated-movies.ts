@@ -1,5 +1,6 @@
 import { CURATED_PRIMARY_TRAILERS } from "@/data/curated-trailers";
 import { CHINESE_CLASSIC_MOVIES } from "@/data/packs/chinese-classics";
+import { CROWD_PLEASER_POLARIZING_MOVIES } from "@/data/packs/crowd-pleasers-polarizing";
 import { DOCUMENTARY_MOVIES } from "@/data/packs/documentaries";
 import { LATAM_EE_MIDEAST_MOVIES } from "@/data/packs/latam-easterneuro-mideast";
 import { RECENT_2024_2026_MOVIES } from "@/data/packs/recent-2024-2026";
@@ -1744,6 +1745,7 @@ const ALL_RAW_CURATED_MOVIES: MovieBase[] = [
   ...LATAM_EE_MIDEAST_MOVIES,
   ...WORLD_MASTERS_MOVIES,
   ...RECENT_2024_2026_MOVIES,
+  ...CROWD_PLEASER_POLARIZING_MOVIES,
 ];
 
 export const CURATED_MOVIES: EnrichedMovie[] = ALL_RAW_CURATED_MOVIES.map(
@@ -1771,6 +1773,7 @@ export const ALL_GENRES = [
   "剧情",
   "悬疑",
   "科幻",
+  "灾难",
   "犯罪",
   "惊悚",
   "爱情",

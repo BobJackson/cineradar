@@ -326,6 +326,144 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
       },
     ],
   },
+  {
+    slug: "critics-vs-audience",
+    issueNumber: "ISSUE 07",
+    title: "影评人打低分，观众却奉为神作",
+    englishTitle: "Critics Underrated, Audiences Adored",
+    tagline: "专业媒体给烂番茄或 40–50 分又如何？真正留在千万观众记忆里的情感与爽感，从来不由单一影评榜单定义。",
+    editorialIntro:
+      "打破榜单的“影展精英滤镜”，这一期专门致敬被欧美专业影评人严重低估、却被大众与时间彻底平反的口碑逆袭神作：从豆瓣 8.9 vs MTC 30 的世纪分歧之王《蝴蝶效应》，到豆瓣 8.3 vs 烂番茄 46% 的冰封灾难标杆《后天》，再到《触不可及》《白日梦想家》《康斯坦丁》《大话西游之大圣娶亲》——它们证明了好电影最动人的刻度，往往藏在观众走出影院后的心跳与眼泪里。",
+    curatorName: "CineRadar 口碑分歧组",
+    accentColor: "#38BDF8",
+    glowColor: "rgba(56, 189, 248, 0.28)",
+    tags: ["观众封神", "口碑逆袭", "影评人低估"],
+    entries: [
+      {
+        movieId: "the-butterfly-effect-2004",
+        chapterLabel: "01 · 世纪翻案王",
+        essayNote:
+          "豆瓣 8.9 vs MTC 30 / 烂番茄 34%：西方影评人嫌它“过度戏剧化”，却用极致的宿命遗憾征服了一代观众。",
+      },
+      {
+        movieId: "the-day-after-tomorrow-2004",
+        chapterLabel: "02 · 冰封奇观",
+        essayNote:
+          "豆瓣 8.3 vs 烂番茄 46%：科学考据可以挑刺，但海啸涌入曼哈顿与焚书取暖的影院震撼力二十年无人超越。",
+      },
+      {
+        movieId: "the-intouchables-2011",
+        chapterLabel: "03 · 9.3 治愈奇迹",
+        essayNote:
+          "豆瓣 9.3 / IMDb 8.5 vs MTC 57：部分美国媒体嫌它“过于温情讨巧”，但全球观众用近百万高分投出了最诚实的眼泪。",
+      },
+      {
+        movieId: "the-secret-life-of-walter-mitty-2013",
+        chapterLabel: "04 · 打工人圣经",
+        essayNote:
+          "豆瓣 8.6 vs 烂番茄 52%：本·斯蒂勒把格陵兰冰海与冰岛长板拍成写给每个困在格子间灵魂的情书。",
+      },
+      {
+        movieId: "a-chinese-odyssey-part-two-1995",
+        chapterLabel: "05 · 华语宿命图腾",
+        essayNote:
+          "从当年票房遇冷到豆瓣 9.2 殿堂封神，跨文化温差挡不住《一生所爱》在华语语境里的永恒穿透力。",
+      },
+      {
+        movieId: "constantine-2005",
+        chapterLabel: "06 · 哥特邪典逆袭",
+        essayNote:
+          "豆瓣 8.1 vs 烂番茄 46%：基努·里维斯与蒂尔达·斯文顿撑起了二十年最迷人的暗黑驱魔美学。",
+      },
+      {
+        movieId: "real-steel-2011",
+        chapterLabel: "07 · 钢铁热血",
+        essayNote:
+          "豆瓣 8.4 vs MTC 56：经典热血套路被休·杰克曼的影子拳燃出滚烫父子情，堪称最被低估的合家欢爽片。",
+      },
+      {
+        movieId: "equilibrium-2002",
+        chapterLabel: "08 · 枪斗术遗珠",
+        essayNote:
+          "豆瓣 7.9 / IMDb 7.3 vs MTC 33：克里斯蒂安·贝尔用反乌托邦禁欲美学打出了影史独一份的冷峻枪斗术。",
+      },
+      {
+        movieId: "national-treasure-2004",
+        chapterLabel: "09 · 夺宝童年神作",
+        essayNote:
+          "豆瓣 8.0 vs MTC 39：尼古拉斯·凯奇一本正经“偷走独立宣言”，丝滑过瘾的解谜节奏至今百看不厌。",
+      },
+    ],
+  },
+  {
+    slug: "epic-disaster-spectacle",
+    issueNumber: "ISSUE 08",
+    title: "末日冰封与史诗奇观：大银幕灾难美学",
+    englishTitle: "Cataclysm & Grand Cinema Spectacle",
+    tagline: "当海啸、极寒、巨兽与废土风暴席卷银幕——人类在天地巨变面前最震撼的工业奇观与微光坚守。",
+    editorialIntro:
+      "灾难电影和顶级高概念商业片，天生是为大银幕与重低音而生的视觉艺术。这一期汇聚了《后天》的瞬间冰封纽约、《泰坦尼克号》的北大西洋绝唱、《2012》的地貌级崩塌、《釜山行》的高铁人性炼狱、《流浪地球2》的太空电梯与月球危机，以及《疯狂的麦克斯4》《环太平洋》《火星救援》——关掉灯光、调高音量，把感官彻底交给银幕。",
+    curatorName: "CineRadar 视听奇观组",
+    accentColor: "#F97316",
+    glowColor: "rgba(249, 115, 22, 0.30)",
+    tags: ["灾难史诗", "工业奇观", "视听炸裂"],
+    entries: [
+      {
+        movieId: "the-day-after-tomorrow-2004",
+        chapterLabel: "01 · 冰封纽约",
+        essayNote:
+          "二十一世纪自然灾难片开山标杆：海啸倒灌曼哈顿与瞬间寒潮定格了一代人的银幕敬畏。",
+      },
+      {
+        movieId: "titanic-1997",
+        chapterLabel: "02 · 影史绝唱",
+        essayNote:
+          "卡梅隆以 11 项奥斯卡认证证明，最顶级的灾难工业奇观终究要落回人类最滚烫的爱与体面。",
+      },
+      {
+        movieId: "the-wandering-earth-2-2023",
+        chapterLabel: "03 · 东方重工史诗",
+        essayNote:
+          "太空电梯九万公里直冲苍穹与月球核爆引信，将中国科幻灾难片的工业上限推至全新高度。",
+      },
+      {
+        movieId: "train-to-busan-2016",
+        chapterLabel: "04 · 高铁人性炼狱",
+        essayNote:
+          "把丧尸灾难压缩进飞驰列车，每一节车厢都在拷问自私、牺牲与父爱。",
+      },
+      {
+        movieId: "2012-2009",
+        chapterLabel: "05 · 末日终极拆迁",
+        essayNote:
+          "艾默里奇毫无保留的感官奇观盛宴：地裂、火山与喜马拉雅方舟带来最直给的肾上腺素狂飙。",
+      },
+      {
+        movieId: "the-impossible-2012",
+        chapterLabel: "06 · 写实海啸",
+        essayNote:
+          "零炫技滤镜直面 2004 年南亚海啸的真实恐惧与母子相守，后劲强烈到令人窒息。",
+      },
+      {
+        movieId: "the-mist-2007",
+        chapterLabel: "07 · 迷雾深渊",
+        essayNote:
+          "外部巨兽只是引子，超市里失控的集体恐慌与影史最残酷的五分钟结局才是终极震撼。",
+      },
+      {
+        movieId: "mad-max-fury-road-2015",
+        chapterLabel: "08 · 废土交响",
+        essayNote:
+          "实拍火焰、沙尘暴与喷火吉他轰鸣两小时，把末世求生拍成二十一世纪动作美学巅峰。",
+      },
+      {
+        movieId: "pacific-rim-2013",
+        chapterLabel: "09 · 巨物机甲浪漫",
+        essayNote:
+          "香港暴雨夜里重型机甲拎起万吨货轮迎战深海怪兽，特摄迷与科幻迷的终极视听狂欢。",
+      },
+    ],
+  },
 ];
 
 export interface ResolvedCollection extends CuratedCollection {

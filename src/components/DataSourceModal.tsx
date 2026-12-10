@@ -57,7 +57,7 @@ export function DataSourceModal({
       setTestResult({
         ok: true,
         message:
-          "当前为 GitHub Pages 纯静态展馆模式（内置 206 部影片）。如需 SQLite 落库与 TMDB 实时同步，请在本地运行 pnpm dev。",
+          "当前为 GitHub Pages 纯静态展馆模式（内置 230 部影片）。如需 SQLite 落库与 TMDB 实时同步，请在本地运行 pnpm dev。",
       });
       return;
     }
@@ -191,12 +191,12 @@ export function DataSourceModal({
               }`}
             >
               {IS_STATIC_EXPORT
-                ? `GitHub Pages 静态展馆 (${status?.curatedCount ?? 206}部)`
+                ? `GitHub Pages 静态展馆 (${status?.curatedCount ?? 230}部)`
                 : status?.mode === "tmdb+omdb"
                   ? "SQLite + TMDB + OMDb"
                   : status?.mode === "tmdb"
                     ? "SQLite + TMDB 实时"
-                    : `SQLite 持久化 (${dbInfo?.totalMovies ?? status?.curatedCount ?? 206}部)`}
+                    : `SQLite 持久化 (${dbInfo?.totalMovies ?? status?.curatedCount ?? 230}部)`}
             </span>
           </div>
 
@@ -204,13 +204,13 @@ export function DataSourceModal({
             <div className="rounded-xl border border-white/8 bg-black/30 px-3 py-2">
               <div className="text-[10px] text-[#7E8696]">已持久化影片</div>
               <div className="mt-0.5 font-mono text-lg font-bold text-[#F5F2EB]">
-                {dbInfo?.totalMovies ?? status?.curatedCount ?? 206}
+                {dbInfo?.totalMovies ?? status?.curatedCount ?? 230}
               </div>
             </div>
             <div className="rounded-xl border border-white/8 bg-black/30 px-3 py-2">
               <div className="text-[10px] text-[#7E8696]">严选基准片库</div>
               <div className="mt-0.5 font-mono text-lg font-bold text-[#E5A93C]">
-                {dbInfo?.curatedCount ?? status?.curatedCount ?? 206}
+                {dbInfo?.curatedCount ?? status?.curatedCount ?? 230}
               </div>
             </div>
             <div className="rounded-xl border border-white/8 bg-black/30 px-3 py-2">
@@ -304,7 +304,7 @@ export function DataSourceModal({
               type="password"
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
-              placeholder="粘贴 TMDB API Key 或 Bearer Token（留空则使用本地 206 部 SQLite 片库）"
+              placeholder="粘贴 TMDB API Key 或 Bearer Token（留空则使用本地 230 部 SQLite 片库）"
               className="w-full rounded-xl border border-white/12 bg-[#090B10] px-3.5 py-2.5 font-mono text-xs text-[#F5F2EB] placeholder:text-[#586073] focus:border-[#22B8CF]/60 focus:outline-none"
             />
           </div>

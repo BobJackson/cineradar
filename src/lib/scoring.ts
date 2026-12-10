@@ -248,7 +248,7 @@ function buildDivergenceInsight({
     return `影评人高度推崇 · 专业媒体高于大众评分 +${criticAudienceGap.toFixed(1)}，作者美学鲜明`;
   }
   if (criticAudienceGap !== null && criticAudienceGap <= -1.0) {
-    return `观众缘极佳 · 大众口碑显著高于专业影评 ${Math.abs(criticAudienceGap).toFixed(1)} 分`;
+    return `观众封神 · 大众口碑高于专业影评 +${Math.abs(criticAudienceGap).toFixed(1)} 分，影评人明显低估其观影爽感与共鸣`;
   }
   if (eastWestGap !== null && eastWestGap >= 0.8) {
     return `东亚语境共鸣更强 · 豆瓣领先 IMDb +${eastWestGap.toFixed(1)} 分`;

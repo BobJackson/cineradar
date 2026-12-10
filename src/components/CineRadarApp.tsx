@@ -164,9 +164,9 @@ export function CineRadarApp({
   const [activeTab, setActiveTab] = useState<DiscoveryTab>(initialTab);
   const [activeFestivalSlug, setActiveFestivalSlug] =
     useState<FestivalSlug>(initialFestival);
-  const [polarFilter, setPolarFilter] = useState<"all" | "east" | "critic">(
-    "all"
-  );
+  const [polarFilter, setPolarFilter] = useState<
+    "all" | "audience" | "east" | "critic"
+  >("all");
   const [watchlistFilter, setWatchlistFilter] = useState<
     "all" | "want" | "watched"
   >("all");
@@ -397,19 +397,43 @@ export function CineRadarApp({
       .filter((m) => m.metrics.platformCount >= 2)
       .sort((a, b) => b.metrics.divergenceIndex - a.metrics.divergenceIndex);
 
+    if (polarFilter === "audience") {
+      return [...base]
+        .filter(
+          (m) =>
+            m.metrics.criticAudienceGap !== null &&
+            m.metrics.criticAudienceGap <= -0.8
+        )
+        .sort(
+          (a, b) =>
+            (a.metrics.criticAudienceGap ?? 0) -
+            (b.metrics.criticAudienceGap ?? 0)
+        );
+    }
     if (polarFilter === "east") {
-      return base.filter(
-        (m) => m.metrics.eastWestGap !== null && m.metrics.eastWestGap >= 0.6
-      );
+      return [...base]
+        .filter(
+          (m) => m.metrics.eastWestGap !== null && m.metrics.eastWestGap >= 0.8
+        )
+        .sort(
+          (a, b) =>
+            (b.metrics.eastWestGap ?? 0) - (a.metrics.eastWestGap ?? 0)
+        );
     }
     if (polarFilter === "critic") {
-      return base.filter(
-        (m) =>
-          m.metrics.criticAudienceGap !== null &&
-          Math.abs(m.metrics.criticAudienceGap) >= 0.7
-      );
+      return [...base]
+        .filter(
+          (m) =>
+            m.metrics.criticAudienceGap !== null &&
+            m.metrics.criticAudienceGap >= 0.8
+        )
+        .sort(
+          (a, b) =>
+            (b.metrics.criticAudienceGap ?? 0) -
+            (a.metrics.criticAudienceGap ?? 0)
+        );
     }
-    return base.slice(0, 14);
+    return base.slice(0, 20);
   }, [movies, polarFilter]);
 
   const hallOfFameList = useMemo(() => {
@@ -1261,15 +1285,16 @@ export function CineRadarApp({
                   东西方观众温差 & 影评人 vs 大众对决
                 </h2>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#A1A7B5]">
-                  很多影史神作在上映之初都曾引发巨大争议。这里专门列出豆瓣、IMDb、烂番茄与 Metacritic 评分标准差（σ）最高的电影，帮你发现被大众误伤或极度风格化的佳作。
+                  单一平台分数常常骗人：有些影史神作被西方影评人打低分却被千万观众封神（如《蝴蝶效应》《后天》《触不可及》），也有作品在影评人圈封神却让大众两极分化。按豆瓣、IMDb、烂番茄与 Metacritic 标准差（σ）呈现最精彩的跨平台分歧对决。
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/35 p-1">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-black/35 p-1">
                 {[
                   { id: "all" as const, label: "全部分歧榜" },
+                  { id: "audience" as const, label: "观众封神 · 影评低估" },
                   { id: "east" as const, label: "东亚更爱 (豆瓣领先)" },
-                  { id: "critic" as const, label: "影评与大众撕裂" },
+                  { id: "critic" as const, label: "影评人狂推 (作者美学)" },
                 ].map((opt) => (
                   <button
                     key={opt.id}

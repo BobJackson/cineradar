@@ -4392,6 +4392,500 @@ export const CURATED_TRAILER_CANDIDATES: Record<string, TrailerCandidate[]> = {
       "type": "official",
       "resolution": 2160
     }
+  ],
+  "the-day-after-tomorrow-2004": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1DJ411P7yL",
+      "cid": 117058364,
+      "title": "《后天》(2004)预告片#1 | movie eclips Classic Trailer",
+      "durationSec": 103,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 1092
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1YU4y1p7MX",
+      "cid": 309974571,
+      "title": "经典灾难电影_后天预告片",
+      "durationSec": 87,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 6070
+    }
+  ],
+  "2012-2009": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1mNs8eEECG",
+      "cid": 25977553361,
+      "title": "《2012》2009「灾难经典」｜美版蓝光预告",
+      "durationSec": 59,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 523
+    }
+  ],
+  "train-to-busan-2016": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1Vk4y1z7a1",
+      "cid": 200401593,
+      "title": "【中字】《釜山行》加长版发布预告，上映版本或将含续集彩蛋",
+      "durationSec": 97,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 23107
+    },
+    {
+      "provider": "youtube",
+      "videoId": "pyWuHv2-Abk",
+      "title": "Train to Busan Official Trailer #1 (2016) HD",
+      "language": "ko",
+      "official": true,
+      "type": "official",
+      "resolution": 1080
+    }
+  ],
+  "the-wandering-earth-2-2023": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1UY4y1Z7KD",
+      "cid": 972181122,
+      "title": "【流浪地球2 | 终极预告】危难当前，相信鲜花终将挂满枝头！",
+      "durationSec": 189,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 1791852
+    }
+  ],
+  "titanic-1997": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1bc411j7y8",
+      "cid": 1094236300,
+      "title": "《泰坦尼克号》25周年纪念重映版 终极预告片",
+      "durationSec": 162,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 65955
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1wC4y1e74h",
+      "cid": 1403054861,
+      "title": "2012-泰坦尼克号3D版-【预告片】",
+      "durationSec": 131,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 677
+    }
+  ],
+  "the-impossible-2012": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1t3DhYeEAv",
+      "cid": 26627409357,
+      "title": "[1080P]海啸奇迹(2012)预告片",
+      "durationSec": 153,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 168
+    }
+  ],
+  "the-butterfly-effect-2004": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1pJ6JYAExN",
+      "cid": 27625917547,
+      "title": "[1080P]蝴蝶效应(2004)预告片",
+      "durationSec": 143,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 335
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1jW411f7CM",
+      "cid": 53714397,
+      "title": "蝴蝶效应 The Butterfly Effect (2004) 预告片",
+      "durationSec": 209,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 2195
+    }
+  ],
+  "a-chinese-odyssey-part-two-1995": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1xx411k71k",
+      "cid": 15506943,
+      "title": "《大话西游之大圣娶亲》加长重映版先导预告片，4月14，一生所爱",
+      "durationSec": 129,
+      "language": "zh",
+      "official": false,
+      "type": "teaser",
+      "resolution": 1080,
+      "views": 6015
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1os411B7Mx",
+      "cid": 6778466,
+      "title": "大话西游之月光宝盒 - 预告片",
+      "durationSec": 101,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 2045
+    }
+  ],
+  "ready-player-one-2018": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1DW411h7MA",
+      "cid": 28074762,
+      "title": "斯皮尔伯格最新力作《头号玩家》官方预告，高达、金刚、街霸、猎空...大杂烩！@柚子木字幕组",
+      "durationSec": 145,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 172790
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1iW411p7Au",
+      "cid": 34112662,
+      "title": "头号玩家(“决战未来”预告)",
+      "durationSec": 90,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 344
+    },
+    {
+      "provider": "youtube",
+      "videoId": "dtwpjnuaVTE",
+      "title": "Ready Player One - SDCC Teaser [HD]",
+      "language": "en",
+      "official": true,
+      "type": "official",
+      "resolution": 1080
+    }
+  ],
+  "real-steel-2011": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1Yx411Q744",
+      "cid": 15898797,
+      "title": "《铁甲钢拳 / Real Steel》1080P预告片",
+      "durationSec": 242,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 5559
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1Cx411c7zu",
+      "cid": 152999,
+      "title": "《铁甲钢拳》中文预告片",
+      "durationSec": 137,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 7259
+    }
+  ],
+  "pacific-rim-2013": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV11G4y1y7tZ",
+      "cid": 957649987,
+      "title": "定档暑期！2013科幻大作《环太平洋》正式预告",
+      "durationSec": 154,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 496103
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV146ZWBxEaz",
+      "cid": 36077111460,
+      "title": "《环太平洋3：先驱终章》预告",
+      "durationSec": 119,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 54437
+    }
+  ],
+  "the-secret-life-of-walter-mitty-2013": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1rz421y73E",
+      "cid": 1499872852,
+      "title": "2013-白日梦想家-【预告片】",
+      "durationSec": 122,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 1177
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1Rz4y127k4",
+      "cid": 302945963,
+      "title": "《白日梦想家》中文预告片 斯蒂勒环球冒险斗鲨鱼",
+      "durationSec": 170,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 672
+    }
+  ],
+  "the-greatest-showman-2017": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1KK4y1D722",
+      "cid": 303973588,
+      "title": "《马戏之王》定档预告",
+      "durationSec": 139,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 74
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1CU4y1R7Uw",
+      "cid": 746956221,
+      "title": "【4K】马戏之王预告片1",
+      "durationSec": 140,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 2160,
+      "views": 1651
+    }
+  ],
+  "constantine-2005": [
+    {
+      "provider": "youtube",
+      "videoId": "DEa508Xmmio",
+      "title": "Constantine (2005) Official Trailer # 1 - Keanu Reeves Movie HD",
+      "language": "en",
+      "official": true,
+      "type": "official",
+      "resolution": 1080
+    }
+  ],
+  "rush-2013": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1d2421P7JA",
+      "cid": 1479556118,
+      "title": "2013-极速风流-【预告片】",
+      "durationSec": 149,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 216
+    }
+  ],
+  "edge-of-tomorrow-2014": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1db4y1R7Q4",
+      "cid": 302770692,
+      "title": "《明日边缘》中文预告片 阿汤哥、艾米莉携手作战",
+      "durationSec": 123,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 1610
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1neHtzJEzv",
+      "cid": 32785631477,
+      "title": "【明日边缘2生死轮回】最新预告片预测，震撼来袭",
+      "durationSec": 99,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 32731
+    }
+  ],
+  "mad-max-fury-road-2015": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1X3411i7YM",
+      "cid": 404684357,
+      "title": "《疯狂的麦克斯4：狂暴之路》 终极版预告片",
+      "durationSec": 155,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 720
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1Kx411N7iu",
+      "cid": 2760500,
+      "title": "燃值爆表《疯狂的麦克斯：狂暴之路》预告",
+      "durationSec": 149,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 37499
+    },
+    {
+      "provider": "youtube",
+      "videoId": "hEJnMQG9ev8",
+      "title": "Mad Max: Fury Road - Official Main Trailer [HD]",
+      "language": "en",
+      "official": true,
+      "type": "official",
+      "resolution": 1080
+    }
+  ],
+  "the-martian-2015": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1bs411U7VH",
+      "cid": 3794799,
+      "title": "马特达蒙新科幻片《火星救援》超清预告片字幕版 @柚子木字幕组",
+      "durationSec": 198,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 44434
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1nuPteLEcU",
+      "cid": 28559934960,
+      "title": "火星救援 预告片",
+      "durationSec": 168,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 155
+    }
+  ],
+  "green-book-2018": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1qb411m7Qi",
+      "cid": 75888955,
+      "title": "【1080P中字】绿皮书高清预告片",
+      "durationSec": 156,
+      "language": "zh",
+      "official": true,
+      "type": "official",
+      "resolution": 1080,
+      "views": 41937
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1DN411U7xh",
+      "cid": 1181629820,
+      "title": "预告片 ～《绿皮书》",
+      "durationSec": 109,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 360
+    }
+  ],
+  "the-intouchables-2011": [
+    {
+      "provider": "bilibili",
+      "videoId": "BV1wx411X7aD",
+      "cid": 16000808,
+      "title": "《无法触碰/触不可及 / The Intouchables》1080P预告片",
+      "durationSec": 138,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 10620
+    },
+    {
+      "provider": "bilibili",
+      "videoId": "BV1jW411X7TK",
+      "cid": 52436335,
+      "title": "触不可及 Intouchables (2011) 预告片",
+      "durationSec": 125,
+      "language": "zh",
+      "official": false,
+      "type": "trailer",
+      "resolution": 1080,
+      "views": 1571
+    }
+  ],
+  "v-for-vendetta-2005": [
+    {
+      "provider": "youtube",
+      "videoId": "4iW3f4Xu3Zw",
+      "title": "V For Vendetta 20th Anniversary - Official Trailer (IGN)",
+      "language": "en",
+      "official": true,
+      "type": "official",
+      "resolution": 1080
+    }
+  ],
+  "national-treasure-2004": [
+    {
+      "provider": "youtube",
+      "videoId": "I0u9-5lPP4Q",
+      "title": "National Treasure (2004) Official Theatrical Trailer",
+      "language": "en",
+      "official": true,
+      "type": "official",
+      "resolution": 1080
+    }
   ]
 };
 
