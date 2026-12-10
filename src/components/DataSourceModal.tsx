@@ -2,16 +2,20 @@
 
 import React, { useState } from "react";
 import {
+  AlertCircle,
   CheckCircle2,
+  CloudDownload,
   Database,
+  HardDrive,
+  History,
   KeyRound,
   Loader2,
   RefreshCw,
   ShieldCheck,
+  Terminal,
   X,
-  AlertCircle,
 } from "lucide-react";
-import { ApiStatusResponse } from "@/types/movie";
+import { ApiStatusResponse, DbStatusSummary } from "@/types/movie";
 
 interface DataSourceModalProps {
   open: boolean;
@@ -20,6 +24,7 @@ interface DataSourceModalProps {
   omdbKey: string;
   status: ApiStatusResponse | null;
   onSaveKeys: (tmdbToken: string, omdbKey: string) => Promise<void>;
+  onSyncComplete?: () => Promise<void>;
 }
 
 export function DataSourceModal({
@@ -29,16 +34,21 @@ export function DataSourceModal({
   omdbKey,
   status,
   onSaveKeys,
+  onSyncComplete,
 }: DataSourceModalProps) {
   const [tokenInput, setTokenInput] = useState(tmdbToken);
   const [omdbInput, setOmdbInput] = useState(omdbKey);
   const [testing, setTesting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [liveDb, setLiveDb] = useState<DbStatusSummary | undefined>(status?.db);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
 
   if (!open) return null;
+
+  const dbInfo = liveDb ?? status?.db;
 
   const handleSaveAndTest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +63,7 @@ export function DataSourceModal({
         },
       });
       const data = (await res.json()) as ApiStatusResponse;
+      if (data.db) setLiveDb(data.db);
       setTestResult({
         ok: !data.tmdbConfigured || data.tmdbLiveReachable,
         message: data.message,
@@ -64,6 +75,42 @@ export function DataSourceModal({
       });
     } finally {
       setTesting(false);
+    }
+  };
+
+  const handleSync = async (action: "tmdb-sync" | "reseed") => {
+    setSyncing(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/sync", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(tokenInput.trim() ? { "x-tmdb-token": tokenInput.trim() } : {}),
+          ...(omdbInput.trim() ? { "x-omdb-key": omdbInput.trim() } : {}),
+        },
+        body: JSON.stringify({ action }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        message: string;
+        db?: DbStatusSummary;
+      };
+      if (data.db) setLiveDb(data.db);
+      setTestResult({
+        ok: Boolean(data.ok),
+        message: data.message,
+      });
+      if (data.ok && onSyncComplete) {
+        await onSyncComplete();
+      }
+    } catch {
+      setTestResult({
+        ok: false,
+        message: "数据库同步请求失败。",
+      });
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -83,20 +130,20 @@ export function DataSourceModal({
       aria-labelledby="datasource-modal-title"
     >
       <div
-        className="animate-cinema-in relative w-full max-w-xl rounded-3xl border border-white/12 bg-[#0E1119] p-6 shadow-2xl"
+        className="animate-cinema-in relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/12 bg-[#0E1119] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E5A93C]">
               <Database className="h-3.5 w-3.5" />
-              <span>数据源与实时引擎配置</span>
+              <span>SQLite 持久化片库 &amp; 实时同步控制台</span>
             </div>
             <h2
               id="datasource-modal-title"
               className="mt-1 text-xl font-semibold text-[#F5F2EB]"
             >
-              TMDB 实时接入 + 内置精选片库兜底
+              本地 SQLite 数据库 + TMDB 增量落库引擎
             </h2>
           </div>
           <button
@@ -109,10 +156,16 @@ export function DataSourceModal({
           </button>
         </div>
 
-        {/* Active mode status card */}
-        <div className="mt-4 rounded-2xl border border-white/10 bg-[#141824] p-4 text-xs leading-relaxed">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#F5F2EB]">当前运行模式</span>
+        {/* SQLite Persistence Status Grid */}
+        <div className="mt-4 rounded-2xl border border-[#2DD4BF]/25 bg-[#101820] p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#F5F2EB]">
+              <HardDrive className="h-4 w-4 text-[#2DD4BF]" />
+              {dbInfo?.engine ?? "SQLite 3 (WAL 持久化)"}
+              <code className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-[10px] text-[#99F6E4]">
+                {dbInfo?.dbPath ?? "data/cineradar.db"}
+              </code>
+            </span>
             <span
               className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium ${
                 status?.tmdbConfigured
@@ -121,18 +174,97 @@ export function DataSourceModal({
               }`}
             >
               {status?.mode === "tmdb+omdb"
-                ? "TMDB + OMDb 双引擎"
+                ? "SQLite + TMDB + OMDb"
                 : status?.mode === "tmdb"
-                  ? "TMDB 实时模式"
-                  : `内置严选片库 (${status?.curatedCount ?? 43}部)`}
+                  ? "SQLite + TMDB 实时"
+                  : `SQLite 持久化 (${dbInfo?.totalMovies ?? status?.curatedCount ?? 206}部)`}
             </span>
           </div>
-          <p className="mt-2 text-[#A1A7B5]">
-            {status?.message ||
-              "无需任何 API Key 即可完整体验五平台雷达、冷门遗珠象限和口碑分歧榜；填入 TMDB Key 后立即解锁全网实时海量电影检索与官方海报。"}
-          </p>
+
+          <div className="mt-3 grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl border border-white/8 bg-black/30 px-3 py-2">
+              <div className="text-[10px] text-[#7E8696]">已持久化影片</div>
+              <div className="mt-0.5 font-mono text-lg font-bold text-[#F5F2EB]">
+                {dbInfo?.totalMovies ?? status?.curatedCount ?? 206}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/8 bg-black/30 px-3 py-2">
+              <div className="text-[10px] text-[#7E8696]">严选基准片库</div>
+              <div className="mt-0.5 font-mono text-lg font-bold text-[#E5A93C]">
+                {dbInfo?.curatedCount ?? status?.curatedCount ?? 206}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/8 bg-black/30 px-3 py-2">
+              <div className="text-[10px] text-[#7E8696]">TMDB 增量入库</div>
+              <div className="mt-0.5 font-mono text-lg font-bold text-[#2DD4BF]">
+                {dbInfo?.syncedCount ?? 0}
+              </div>
+            </div>
+          </div>
+
+          {/* One-click DB Sync Controls */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void handleSync("tmdb-sync")}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2DD4BF]/40 bg-[#2DD4BF]/12 px-3 py-1.5 text-xs font-medium text-[#5EEAD4] transition-colors hover:bg-[#2DD4BF]/22 disabled:opacity-50"
+            >
+              {syncing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <CloudDownload className="h-3.5 w-3.5" />
+              )}
+              拉取 TMDB 新近高分冷门片并落库
+            </button>
+
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void handleSync("reseed")}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs text-[#CBD5E1] transition-colors hover:bg-white/10 disabled:opacity-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              刷新内置严选片库
+            </button>
+          </div>
+
+          {/* CLI cron tip */}
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/6 bg-black/25 px-3 py-2 text-[11px] text-[#8D95A5]">
+            <Terminal className="h-3.5 w-3.5 shrink-0 text-[#E5A93C]" />
+            <span>
+              支持命令行 / Cron 定时任务离线同步：
+              <code className="ml-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[#F2C97D]">
+                pnpm run sync:tmdb
+              </code>
+            </span>
+          </div>
         </div>
 
+        {/* Recent Sync History Log */}
+        {dbInfo?.lastSyncRuns && dbInfo.lastSyncRuns.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-white/8 bg-[#121622] p-3.5">
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#A1A7B5]">
+              <History className="h-3.5 w-3.5 text-[#E5A93C]" />
+              <span>最近数据库同步记录（sync_runs）</span>
+            </div>
+            <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+              {dbInfo.lastSyncRuns.slice(0, 4).map((run) => (
+                <div
+                  key={run.id}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-black/25 px-2.5 py-1.5 text-[11px]"
+                >
+                  <span className="truncate text-[#CBD5E1]">{run.message}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-[#7E8696]">
+                    {run.createdAt.slice(0, 16).replace("T", " ")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* API Credentials Form */}
         <form onSubmit={handleSaveAndTest} className="mt-5 space-y-4">
           <div>
             <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-[#D6D3CB]">
@@ -153,7 +285,7 @@ export function DataSourceModal({
               type="password"
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
-              placeholder="粘贴 TMDB API Key 或 Bearer Token（留空则使用内置片库）"
+              placeholder="粘贴 TMDB API Key 或 Bearer Token（留空则使用本地 206 部 SQLite 片库）"
               className="w-full rounded-xl border border-white/12 bg-[#090B10] px-3.5 py-2.5 font-mono text-xs text-[#F5F2EB] placeholder:text-[#586073] focus:border-[#22B8CF]/60 focus:outline-none"
             />
           </div>
@@ -162,7 +294,7 @@ export function DataSourceModal({
             <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-[#D6D3CB]">
               <span className="inline-flex items-center gap-1.5">
                 <KeyRound className="h-3.5 w-3.5 text-[#F5C518]" />
-                OMDb API Key（可选，用于实时补全 IMDb / 烂番茄 / MTC）
+                OMDb API Key（可选，同步时自动补全 IMDb / 烂番茄 / MTC）
               </span>
               <a
                 href="https://www.omdbapi.com/apikey.aspx"
@@ -177,19 +309,20 @@ export function DataSourceModal({
               type="password"
               value={omdbInput}
               onChange={(e) => setOmdbInput(e.target.value)}
-              placeholder="可选：填入 OMDb Key 解锁全网电影实时五维评分补全"
+              placeholder="可选：填入 OMDb Key 解锁全网电影实时五维评分落库"
               className="w-full rounded-xl border border-white/12 bg-[#090B10] px-3.5 py-2.5 font-mono text-xs text-[#F5F2EB] placeholder:text-[#586073] focus:border-[#F5C518]/60 focus:outline-none"
             />
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2.5 text-[11px] text-[#8D95A5]">
+          <div className="flex items-start gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2 text-[11px] text-[#8D95A5]">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF]" />
             <span>
-              密钥仅缓存在当前浏览器本地，通过 Next.js 服务端代理请求外部接口；生产部署推荐直接写入项目根目录的{" "}
+              所有搜索命中与增量同步的新片均自动写入服务端{" "}
               <code className="rounded bg-white/10 px-1 py-0.5 text-[#F2C97D]">
-                .env.local
-              </code>{" "}
-              （参考 <code className="text-[#CBD5E1]">.env.example</code>）。
+                data/cineradar.db
+              </code>
+              ，无需重复请求外网；定时同步推荐将密钥写入{" "}
+              <code className="text-[#CBD5E1]">.env.local</code>。
             </span>
           </div>
 
@@ -210,13 +343,13 @@ export function DataSourceModal({
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between pt-1">
             <button
               type="button"
               onClick={handleClear}
               className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-[#A1A7B5] transition-colors hover:border-white/25 hover:text-white"
             >
-              恢复内置片库模式
+              仅使用本地 SQLite 片库
             </button>
             <button
               type="submit"
@@ -231,7 +364,7 @@ export function DataSourceModal({
               ) : (
                 <>
                   <RefreshCw className="h-3.5 w-3.5" />
-                  保存并测试连接
+                  保存密钥并测试连接
                 </>
               )}
             </button>

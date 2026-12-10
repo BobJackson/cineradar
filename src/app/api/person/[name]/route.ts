@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CURATED_MOVIES } from "@/data/curated-movies";
+import { getAllMoviesFromDb } from "@/lib/db";
 import { buildPersonFilmography } from "@/lib/people";
 import {
   fetchTmdbPersonFilmography,
@@ -29,9 +29,9 @@ export async function GET(
     }
   }
 
-  const curated = buildPersonFilmography(decodedName, CURATED_MOVIES);
+  const stored = buildPersonFilmography(decodedName, getAllMoviesFromDb());
   return NextResponse.json({
-    person: curated,
+    person: stored,
     tmdbConfigured: hasTmdbCredentials(creds),
   });
 }

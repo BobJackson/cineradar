@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CURATED_MOVIES } from "@/data/curated-movies";
-import { movieMatchesPerson } from "@/lib/people";
+import { queryMoviesFromDb, upsertMoviesInDb } from "@/lib/db";
 import {
   discoverTmdbHiddenGems,
   discoverTmdbTopRated,
@@ -10,104 +9,6 @@ import {
   searchTmdbMovies,
 } from "@/lib/tmdb";
 import { ApiMoviesResponse, EnrichedMovie, PersonRole } from "@/types/movie";
-
-function matchesDecade(year: number, decade: string): boolean {
-  if (!decade || decade === "全部年代") return true;
-  if (decade === "2020s") return year >= 2020;
-  if (decade === "2010s") return year >= 2010 && year <= 2019;
-  if (decade === "2000s") return year >= 2000 && year <= 2009;
-  if (decade === "1990s") return year >= 1990 && year <= 1999;
-  if (decade === "经典老片(<1990)") return year < 1990;
-  return true;
-}
-
-function filterAndSort(
-  movies: EnrichedMovie[],
-  {
-    query,
-    genre,
-    region,
-    decade,
-    minScore,
-    sortBy,
-    person,
-    personRole,
-  }: {
-    query: string;
-    genre: string;
-    region: string;
-    decade: string;
-    minScore: number;
-    sortBy: string;
-    person: string;
-    personRole: "all" | PersonRole;
-  }
-): EnrichedMovie[] {
-  const q = query.trim().toLowerCase();
-
-  const filtered = movies.filter((m) => {
-    if (person.trim() && !movieMatchesPerson(m, person, personRole)) {
-      return false;
-    }
-    if (q) {
-      const hay = [
-        m.title,
-        m.originalTitle,
-        m.director,
-        ...m.cast,
-        ...m.genres,
-        ...m.moods,
-        m.tagline,
-        m.curatorNote,
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    if (genre && genre !== "全部类型" && !m.genres.includes(genre)) {
-      return false;
-    }
-    if (region && region !== "全部地区" && m.region !== region) {
-      return false;
-    }
-    if (!matchesDecade(m.year, decade)) {
-      return false;
-    }
-    if (minScore > 0 && m.metrics.consensusScore < minScore) {
-      return false;
-    }
-    return true;
-  });
-
-  const sorted = [...filtered];
-  switch (sortBy) {
-    case "consensus":
-      sorted.sort((a, b) => b.metrics.consensusScore - a.metrics.consensusScore);
-      break;
-    case "divergence":
-      sorted.sort((a, b) => b.metrics.divergenceIndex - a.metrics.divergenceIndex);
-      break;
-    case "douban":
-      sorted.sort(
-        (a, b) => (b.ratings.douban.value ?? 0) - (a.ratings.douban.value ?? 0)
-      );
-      break;
-    case "imdb":
-      sorted.sort(
-        (a, b) => (b.ratings.imdb.value ?? 0) - (a.ratings.imdb.value ?? 0)
-      );
-      break;
-    case "newest":
-      sorted.sort((a, b) => b.year - a.year);
-      break;
-    case "hidden-gem":
-    default:
-      sorted.sort((a, b) => b.metrics.hiddenGemScore - a.metrics.hiddenGemScore);
-      break;
-  }
-
-  return sorted;
-}
 
 function mergeMovies(
   primary: EnrichedMovie[],
@@ -148,7 +49,18 @@ export async function GET(request: NextRequest) {
   const tmdbConfigured = hasTmdbCredentials(creds);
   const omdbConfigured = Boolean(creds.omdbApiKey);
 
-  let pool: EnrichedMovie[] = CURATED_MOVIES;
+  // Fast indexed query from local SQLite database
+  let movies = queryMoviesFromDb({
+    query,
+    genre,
+    region,
+    decade,
+    minScore,
+    sortBy,
+    person,
+    personRole,
+  });
+
   let source: ApiMoviesResponse["source"] = "curated";
   let notice: string | undefined;
 
@@ -174,35 +86,15 @@ export async function GET(request: NextRequest) {
       }
 
       if (liveResults.length > 0) {
-        // Put live TMDB hits first for search/person, or merge cleanly for discovery
-        pool =
-          query.trim() || person.trim()
-            ? mergeMovies(liveResults, CURATED_MOVIES)
-            : mergeMovies(
-                liveResults.filter((m) =>
-                  CURATED_MOVIES.some((c) => c.tmdbId === m.tmdbId)
-                ),
-                mergeMovies(CURATED_MOVIES, liveResults)
-              );
+        // Persist live TMDB discoveries into SQLite so subsequent queries benefit immediately
+        upsertMoviesInDb(liveResults);
+        movies = mergeMovies(liveResults, movies);
         source = query.trim() || person.trim() ? "tmdb" : "hybrid";
-      } else {
-        notice = "TMDB 实时查询未返回结果，已自动回退到内置精选片库。";
       }
     } catch {
-      notice = "TMDB 接口暂时不可达，已无缝切换至内置严选片库。";
+      notice = "TMDB 接口暂时不可达，已无缝切换至本地 SQLite 持久化片库。";
     }
   }
-
-  const movies = filterAndSort(pool, {
-    query: source === "tmdb" && !person.trim() ? "" : query,
-    genre,
-    region,
-    decade,
-    minScore,
-    sortBy,
-    person: source === "tmdb" && person.trim() ? "" : person,
-    personRole,
-  });
 
   const payload: ApiMoviesResponse = {
     movies,

@@ -8,11 +8,14 @@ export type AtlasRegionId =
   | "japan"
   | "south-korea"
   | "iran"
+  | "turkey-mideast"
   | "nordic"
   | "france-benelux"
+  | "spain"
   | "italy"
   | "uk"
   | "germany-east"
+  | "mexico"
   | "argentina"
   | "brazil"
   | "north-america";
@@ -110,20 +113,33 @@ export const ATLAS_REGIONS: AtlasRegionDefinition[] = [
     isoIds: ["364"],
     countryMatches: ["伊朗"],
     cinemaSignature:
-      "以最朴素的日常切口构筑精密如瑞士钟表的道德罗生门，在全球三大电影节与奥斯卡屡创神话。",
+      "从阿巴斯极简公路诗到法哈蒂道德钟表与《小鞋子》的清澈童年，伊朗电影屡次以最克制的笔触惊艳全球。",
     accentColor: "#38BDF8",
     labelOffset: [12, 6],
+  },
+  {
+    id: "turkey-mideast",
+    name: "土耳其与中东",
+    englishName: "Turkey & Middle East",
+    cityTag: "安纳托利亚 / 贝鲁特",
+    coordinates: [35.2, 38.9],
+    isoIds: ["792", "422"],
+    countryMatches: ["土耳其", "黎巴嫩"],
+    cinemaSignature:
+      "锡兰在安纳托利亚雪原与长夜中铺开契诃夫式油画长卷，黎巴嫩则以直击灵魂的现实主义催泪力作震撼戛纳。",
+    accentColor: "#F59E0B",
+    labelOffset: [-12, 16],
   },
   {
     id: "nordic",
     name: "北欧",
     englishName: "Nordic Cinema",
-    cityTag: "哥本哈根 / 奥斯陆",
+    cityTag: "哥本哈根 / 奥斯陆 / 斯德哥尔摩",
     coordinates: [13.5, 60.5],
     isoIds: ["208", "578", "752"],
     countryMatches: ["丹麦", "挪威", "瑞典"],
     cinemaSignature:
-      "清冽北欧日光下最锐利的人性手术刀与轻盈都市成长诗，直面群体偏见与三十岁灵魂迷茫。",
+      "从伯格曼的灵魂华宴到温特伯格与提尔的冷冽人性解剖，北欧电影始终散发着清澈锐利的思想光泽。",
     accentColor: "#60A5FA",
     labelOffset: [12, -8],
   },
@@ -132,26 +148,39 @@ export const ATLAS_REGIONS: AtlasRegionDefinition[] = [
     name: "法国与比荷",
     englishName: "French & Benelux Cinema",
     cityTag: "巴黎 / 布鲁塞尔 · 戛纳主场",
-    coordinates: [3.0, 47.6],
-    isoIds: ["250", "056", "528"],
-    countryMatches: ["法国", "比利时", "荷兰"],
+    coordinates: [2.8, 47.6],
+    isoIds: ["250", "056", "528", "442"],
+    countryMatches: ["法国", "比利时", "荷兰", "卢森堡"],
     cinemaSignature:
-      "从油画凝视美学到精密法庭解剖，法语区与比荷作者持续定义着当代欧洲艺术电影的审美高度。",
+      "从特吕弗、瓦尔达新浪潮血脉，到当代女性凝视与精密法庭解剖，法语区与比荷作者持续定义艺术电影高度。",
     accentColor: "#F472B6",
-    labelOffset: [-14, 14],
+    labelOffset: [-14, 12],
+  },
+  {
+    id: "spain",
+    name: "西班牙",
+    englishName: "Spanish Cinema",
+    cityTag: "马德里 / 巴塞罗那 · 反转悬疑",
+    coordinates: [-3.7, 40.4],
+    isoIds: ["724"],
+    countryMatches: ["西班牙"],
+    cinemaSignature:
+      "以层层嵌套的高能悬疑反转与暗黑成人童话闻名世界，剧本节奏与哥特想象力独树一帜。",
+    accentColor: "#FB7185",
+    labelOffset: [-12, 10],
   },
   {
     id: "italy",
     name: "意大利",
     englishName: "Italian Cinema",
-    cityTag: "托斯卡纳 · 胶片魔幻现实",
+    cityTag: "罗马 / 西西里 · 胶片与浪漫",
     coordinates: [12.6, 42.8],
     isoIds: ["380"],
     countryMatches: ["意大利"],
     cinemaSignature:
-      "继承费里尼与新现实主义血脉，以 16mm/35mm 胶片在地中海废墟间编织轻盈而心碎的魔幻童话。",
+      "从《天堂电影院》的西西里放映室、《美丽人生》的父爱丰碑，到索伦蒂诺与罗尔瓦赫尔的浮世魔幻诗篇。",
     accentColor: "#EAB308",
-    labelOffset: [12, 12],
+    labelOffset: [12, 10],
   },
   {
     id: "uk",
@@ -159,36 +188,59 @@ export const ATLAS_REGIONS: AtlasRegionDefinition[] = [
     englishName: "British Cinema",
     cityTag: "伦敦 / 苏格兰 · 克制与先锋",
     coordinates: [-2.8, 54.4],
-    isoIds: ["826"],
-    countryMatches: ["英国"],
+    isoIds: ["826", "372"],
+    countryMatches: ["英国", "爱尔兰"],
     cinemaSignature:
-      "既有夏洛特·威尔斯极具私密记忆温度的独立佳作，也有乔纳森·格雷泽颠覆视听边界的冷峻先锋实验。",
+      "既有夏洛特·威尔斯极具私密记忆温度的独立佳作，也有阿方索·卡隆与格雷泽颠覆视听边界的冷峻实验。",
     accentColor: "#A78BFA",
     labelOffset: [-14, -10],
   },
   {
     id: "germany-east",
-    name: "德波与俄语影史",
+    name: "德波东欧与俄语影史",
     englishName: "Central & Eastern Europe",
-    cityTag: "柏林 / 莫斯科 · 历史与哲学",
-    coordinates: [28.0, 54.0],
-    isoIds: ["276", "616", "643"],
-    countryMatches: ["德国", "波兰", "苏联"],
+    cityTag: "华沙 / 布达佩斯 / 莫斯科",
+    coordinates: [24.0, 52.8],
+    isoIds: ["276", "616", "643", "642", "348", "688", "807", "428"],
+    countryMatches: [
+      "德国",
+      "波兰",
+      "苏联",
+      "俄罗斯",
+      "罗马尼亚",
+      "匈牙利",
+      "南斯拉夫",
+      "北马其顿",
+      "拉脱维亚",
+    ],
     cinemaSignature:
-      "从塔可夫斯基“雕刻时光”的哲学科幻，到柏林墙与历史阴影下振聋发聩的良知奏鸣。",
+      "囊括塔可夫斯基“雕刻时光”、基耶斯洛夫斯基蓝白红三部曲、罗马尼亚新浪潮、波兰黑白美学与匈牙利巴尔干奇作。",
     accentColor: "#A3E635",
     labelOffset: [14, -4],
   },
   {
-    id: "argentina",
-    name: "阿根廷",
-    englishName: "Argentine Cinema",
-    cityTag: "布宜诺斯艾利斯 · 深情悬疑",
-    coordinates: [-63.6, -35.4],
-    isoIds: ["032"],
-    countryMatches: ["阿根廷"],
+    id: "mexico",
+    name: "墨西哥",
+    englishName: "Mexican Cinema",
+    cityTag: "墨西哥城 · 拉美三杰传奇",
+    coordinates: [-102.5, 23.6],
+    isoIds: ["484"],
+    countryMatches: ["墨西哥"],
     cinemaSignature:
-      "把足球场狂潮、历史创伤、神级长镜头调度与跨越二十五年的克制深情完美融于一炉。",
+      "卡隆、伊纳里图与德尔·托罗以黑白史诗、多线生猛叙事与暗黑奇幻将墨西哥电影推向奥斯卡与威尼斯之巅。",
+    accentColor: "#34D399",
+    labelOffset: [-12, 12],
+  },
+  {
+    id: "argentina",
+    name: "阿根廷与安第斯",
+    englishName: "Argentine & Andean Cinema",
+    cityTag: "布宜诺斯艾利斯 / 波哥大",
+    coordinates: [-63.6, -35.4],
+    isoIds: ["032", "170", "152", "604"],
+    countryMatches: ["阿根廷", "哥伦比亚", "智利", "秘鲁"],
+    cinemaSignature:
+      "把足球场一镜到底深情悬疑、顶级黑色复仇喜剧与黑白亚马逊丛林史诗编织成最迷人的南美银幕图景。",
     accentColor: "#38BDF8",
     labelOffset: [12, 4],
   },
@@ -291,10 +343,10 @@ export const CINEMA_ERAS: CinemaEra[] = [
   {
     id: "classic",
     label: "1950s–80s",
-    rangeLabel: "1957–1989",
-    startYear: 1957,
+    rangeLabel: "1950–1989",
+    startYear: 1950,
     endYear: 1989,
-    tagline: "影史丰碑与雕刻时光",
+    tagline: "影史丰碑与大师原点",
   },
   {
     id: "nineties",
@@ -321,12 +373,20 @@ export const CINEMA_ERAS: CinemaEra[] = [
     tagline: "作者美学与亚洲影坛席卷全球",
   },
   {
-    id: "twenties",
-    label: "2020s",
-    rangeLabel: "2020–2025",
+    id: "early-twenties",
+    label: "2020–23",
+    rangeLabel: "2020–2023",
     startYear: 2020,
-    endYear: 2025,
-    tagline: "当代新锐与高分遗珠爆发",
+    endYear: 2023,
+    tagline: "当代作者美学与高分遗珠涌现",
+  },
+  {
+    id: "latest",
+    label: "2024–26",
+    rangeLabel: "2024–2026",
+    startYear: 2024,
+    endYear: 2026,
+    tagline: "最新三大影展、奥斯卡与年度新锐",
   },
 ];
 

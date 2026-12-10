@@ -178,6 +178,7 @@ export function CineRadarApp({
   const [selectedMovie, setSelectedMovie] = useState<EnrichedMovie | null>(null);
   const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
   const [loadingLiveDetail, setLoadingLiveDetail] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(35);
   const [blindBoxToast, setBlindBoxToast] = useState<string | null>(null);
   const [lastBlindId, setLastBlindId] = useState<string | null>(null);
 
@@ -410,6 +411,12 @@ export function CineRadarApp({
     if (activeTab === "hall-of-fame") return hallOfFameList;
     return movies;
   }, [activeTab, hiddenGemList, hallOfFameList, movies]);
+
+  const pagedMovies = useMemo(
+    () => displayedMovies.slice(0, visibleLimit),
+    [displayedMovies, visibleLimit]
+  );
+  const hasMoreMovies = displayedMovies.length > visibleLimit;
 
   // Blind box picker
   const handleBlindBox = useCallback(() => {
@@ -688,7 +695,9 @@ export function CineRadarApp({
               />
               <Database className="h-3.5 w-3.5 text-[#8D95A5]" />
               <span className="hidden sm:inline">
-                {status.tmdbConfigured ? "TMDB 实时" : "内置片库"}
+                {status.tmdbConfigured
+                  ? `TMDB + SQLite (${status.curatedCount})`
+                  : `SQLite · ${status.curatedCount}部`}
               </span>
             </button>
           </div>
@@ -1126,12 +1135,12 @@ export function CineRadarApp({
           </section>
         )}
 
-        {/* TAB: WORLD CINEMA ATLAS + 1957–2025 FILMSTRIP TIMELINE */}
+        {/* TAB: WORLD CINEMA ATLAS + 1950–2026 FILMSTRIP TIMELINE */}
         {activeTab === "atlas" && (
           <div className="space-y-8 animate-cinema-in">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9BA2B2]">
               <span>
-                点选伊朗、北欧、阿根廷、日本、中国台湾等 14 个影史坐标，并向下横向拖拽 1957–2025 胶片时间轴
+                点选伊朗、北欧、阿根廷、墨西哥、日本、中国台湾等 17 个影史坐标，并向下横向拖拽 1950–2026 胶片时间轴
               </span>
               <Link
                 href="/atlas"
@@ -1188,7 +1197,7 @@ export function CineRadarApp({
               </div>
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {hiddenGemList.map((movie, idx) => (
+                {pagedMovies.map((movie, idx) => (
                   <MovieCard
                     key={movie.id}
                     movie={movie}
@@ -1199,6 +1208,25 @@ export function CineRadarApp({
                   />
                 ))}
               </div>
+
+              {hasMoreMovies && (
+                <div className="mt-6 flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => prev + 35)}
+                    className="rounded-xl border border-[#E5A93C]/40 bg-[#E5A93C]/12 px-5 py-2.5 text-xs font-semibold text-[#F5D082] transition-all hover:bg-[#E5A93C]/22"
+                  >
+                    加载更多遗珠（剩余 {displayedMovies.length - visibleLimit} 部）
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit(displayedMovies.length)}
+                    className="rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs text-[#CBD5E1] transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    全部展开
+                  </button>
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -1277,7 +1305,7 @@ export function CineRadarApp({
             </div>
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {hallOfFameList.map((movie, idx) => (
+              {pagedMovies.map((movie, idx) => (
                 <MovieCard
                   key={movie.id}
                   movie={movie}
@@ -1288,6 +1316,25 @@ export function CineRadarApp({
                 />
               ))}
             </div>
+
+            {hasMoreMovies && (
+              <div className="mt-6 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((prev) => prev + 35)}
+                  className="rounded-xl border border-[#E5A93C]/40 bg-[#E5A93C]/12 px-5 py-2.5 text-xs font-semibold text-[#F5D082] transition-all hover:bg-[#E5A93C]/22"
+                >
+                  加载更多共识佳作（剩余 {displayedMovies.length - visibleLimit} 部）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit(displayedMovies.length)}
+                  className="rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs text-[#CBD5E1] transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  全部展开
+                </button>
+              </div>
+            )}
           </section>
         )}
 
@@ -1370,17 +1417,38 @@ export function CineRadarApp({
               </div>
 
             {displayedMovies.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {displayedMovies.map((movie) => (
-                  <MovieCard
-                    key={movie.id}
-                    movie={movie}
-                    watchlistEntry={watchlist.entries[movie.id]}
-                    onSelect={handleSelectMovie}
-                    onToggleWatchlist={watchlist.toggleWant}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {pagedMovies.map((movie) => (
+                    <MovieCard
+                      key={movie.id}
+                      movie={movie}
+                      watchlistEntry={watchlist.entries[movie.id]}
+                      onSelect={handleSelectMovie}
+                      onToggleWatchlist={watchlist.toggleWant}
+                    />
+                  ))}
+                </div>
+
+                {hasMoreMovies && (
+                  <div className="mt-6 flex items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleLimit((prev) => prev + 35)}
+                      className="rounded-xl border border-[#E5A93C]/40 bg-[#E5A93C]/12 px-5 py-2.5 text-xs font-semibold text-[#F5D082] transition-all hover:bg-[#E5A93C]/22"
+                    >
+                      加载更多影片（已展示 {pagedMovies.length} / {displayedMovies.length} 部）
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleLimit(displayedMovies.length)}
+                      className="rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs text-[#CBD5E1] transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      全部展开
+                    </button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-3xl border border-white/8 bg-[#10131C] px-6 py-16 text-center">
                 <Radar className="mb-3 h-10 w-10 text-[#697082]" />
@@ -1627,7 +1695,7 @@ export function CineRadarApp({
             <span>— 多平台评分聚合与冷门好电影发掘引擎</span>
           </div>
           <div className="flex items-center gap-4">
-            <span>内置 {status.curatedCount} 部跨国严选基准片库</span>
+            <span>SQLite 持久化片库 · {status.curatedCount} 部跨国佳作</span>
             <button
               type="button"
               onClick={() => setConfigOpen(true)}
@@ -1679,6 +1747,19 @@ export function CineRadarApp({
         omdbKey={omdbKey}
         status={status}
         onSaveKeys={handleSaveKeys}
+        onSyncComplete={async () => {
+          await fetchMoviesFromApi(filters, activeTab);
+          try {
+            const res = await fetch("/api/status", {
+              headers: buildAuthHeaders(),
+            });
+            if (res.ok) {
+              setStatus((await res.json()) as ApiStatusResponse);
+            }
+          } catch {
+            // ignore
+          }
+        }}
       />
     </div>
   );

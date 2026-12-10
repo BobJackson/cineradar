@@ -59,7 +59,7 @@ export function AtlasPageClient({
                 className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-[#CBD5E1] hover:border-white/25 hover:text-white"
               >
                 <Film className="h-3.5 w-3.5 text-[#E5A93C]" />
-                1957–2025 胶片轴
+                1950–2026 胶片轴
               </a>
             </div>
           </div>

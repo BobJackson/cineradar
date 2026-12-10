@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { CURATED_MOVIES } from "@/data/curated-movies";
 import { PersonFilmographyClient } from "@/components/PersonFilmographyClient";
+import { getAllMoviesFromDb } from "@/lib/db";
 import { buildPersonFilmography } from "@/lib/people";
 import {
   fetchTmdbPersonFilmography,
@@ -17,7 +17,7 @@ async function loadPerson(name: string) {
       return live;
     }
   }
-  return buildPersonFilmography(name, CURATED_MOVIES);
+  return buildPersonFilmography(name, getAllMoviesFromDb());
 }
 
 export async function generateMetadata({

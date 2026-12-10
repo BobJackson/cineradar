@@ -305,6 +305,26 @@ export interface ApiMoviesResponse {
   notice?: string;
 }
 
+export interface SyncRunInfo {
+  id: number;
+  source: string;
+  status: string;
+  fetchedCount: number;
+  upsertedCount: number;
+  message: string;
+  createdAt: string;
+}
+
+export interface DbStatusSummary {
+  engine: string;
+  dbPath: string;
+  totalMovies: number;
+  curatedCount: number;
+  syncedCount: number;
+  genreCounts: Record<string, number>;
+  lastSyncRuns: SyncRunInfo[];
+}
+
 export interface ApiStatusResponse {
   tmdbConfigured: boolean;
   omdbConfigured: boolean;
@@ -312,4 +332,5 @@ export interface ApiStatusResponse {
   mode: "curated" | "tmdb" | "tmdb+omdb";
   curatedCount: number;
   message: string;
+  db?: DbStatusSummary;
 }

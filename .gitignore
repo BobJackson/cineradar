@@ -25,6 +25,11 @@
 *.pem
 .idea/
 
+# local sqlite database files (auto-seeded on startup)
+/data/*.db
+/data/*.db-wal
+/data/*.db-shm
+
 # debug
 npm-debug.log*
 yarn-debug.log*

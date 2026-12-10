@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CURATED_BY_ID, CURATED_MOVIES } from "@/data/curated-movies";
+import {
+  getAllMoviesFromDb,
+  getMovieByIdFromDb,
+  upsertMoviesInDb,
+} from "@/lib/db";
 import { getSimilarMovies } from "@/lib/scoring";
 import {
   fetchTmdbMovieDetail,
@@ -13,19 +17,25 @@ export async function GET(
 ) {
   const { id } = await context.params;
   const creds = resolveCredentials(request.headers);
-  const curated = CURATED_BY_ID.get(id);
+  const stored = getMovieByIdFromDb(id);
 
-  let movie = curated ?? null;
+  let movie = stored ?? null;
 
   if (id.startsWith("tmdb-")) {
     const tmdbId = Number.parseInt(id.replace("tmdb-", ""), 10);
     if (!Number.isNaN(tmdbId) && hasTmdbCredentials(creds)) {
       const live = await fetchTmdbMovieDetail(tmdbId, creds);
-      if (live) movie = live;
+      if (live) {
+        movie = live;
+        upsertMoviesInDb([live]);
+      }
     }
-  } else if (curated?.tmdbId && hasTmdbCredentials(creds)) {
-    const liveEnriched = await fetchTmdbMovieDetail(curated.tmdbId, creds);
-    if (liveEnriched) movie = liveEnriched;
+  } else if (stored?.tmdbId && hasTmdbCredentials(creds)) {
+    const liveEnriched = await fetchTmdbMovieDetail(stored.tmdbId, creds);
+    if (liveEnriched) {
+      movie = liveEnriched;
+      upsertMoviesInDb([liveEnriched]);
+    }
   }
 
   if (!movie) {
@@ -35,7 +45,7 @@ export async function GET(
     );
   }
 
-  const similar = getSimilarMovies(movie, CURATED_MOVIES, 4);
+  const similar = getSimilarMovies(movie, getAllMoviesFromDb(), 4);
 
   return NextResponse.json({
     movie,

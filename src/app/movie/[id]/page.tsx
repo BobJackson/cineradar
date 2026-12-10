@@ -13,13 +13,13 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getCollectionsForMovie } from "@/data/collections";
-import { CURATED_BY_ID, CURATED_MOVIES } from "@/data/curated-movies";
 import { getFestivalForAwardText } from "@/data/festivals";
 import { CastAndCrewSection } from "@/components/CastAndCrewSection";
 import { MovieDetailWatchlistBox } from "@/components/MovieDetailPageClient";
 import { MoviePoster } from "@/components/MoviePoster";
 import { ScoreRadarChart } from "@/components/ScoreRadarChart";
 import { TrailerSection } from "@/components/TrailerSection";
+import { getAllMoviesFromDb, getMovieByIdFromDb, upsertMoviesInDb } from "@/lib/db";
 import { parseDirectorNames } from "@/lib/people";
 import {
   formatPlatformScore,
@@ -35,20 +35,27 @@ import {
 import { EnrichedMovie } from "@/types/movie";
 
 async function loadMovieById(id: string): Promise<EnrichedMovie | null> {
-  const curated = CURATED_BY_ID.get(id);
+  const stored = getMovieByIdFromDb(id);
   const creds = resolveCredentials();
 
   if (id.startsWith("tmdb-") && hasTmdbCredentials(creds)) {
     const tmdbId = Number.parseInt(id.replace("tmdb-", ""), 10);
     if (!Number.isNaN(tmdbId)) {
-      return await fetchTmdbMovieDetail(tmdbId, creds);
+      const live = await fetchTmdbMovieDetail(tmdbId, creds);
+      if (live) {
+        upsertMoviesInDb([live]);
+        return live;
+      }
     }
   }
-  if (curated?.tmdbId && hasTmdbCredentials(creds)) {
-    const live = await fetchTmdbMovieDetail(curated.tmdbId, creds);
-    if (live) return live;
+  if (stored?.tmdbId && hasTmdbCredentials(creds)) {
+    const live = await fetchTmdbMovieDetail(stored.tmdbId, creds);
+    if (live) {
+      upsertMoviesInDb([live]);
+      return live;
+    }
   }
-  return curated ?? null;
+  return stored ?? null;
 }
 
 export async function generateMetadata({
@@ -76,7 +83,7 @@ export default async function MovieDetailPage({
   const movie = await loadMovieById(id);
   if (!movie) notFound();
 
-  const similar = getSimilarMovies(movie, CURATED_MOVIES, 4);
+  const similar = getSimilarMovies(movie, getAllMoviesFromDb(), 4);
 
   const doubanSearchUrl = `https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(
     movie.title

@@ -56,8 +56,11 @@ export function CinemaFilmTimeline({
   const [hoveredTickId, setHoveredTickId] = useState<string | null>(null);
   const [scrollPct, setScrollPct] = useState(0);
 
-  const minYear = 1957;
-  const maxYear = 2025;
+  const minYear = 1950;
+  const maxYear = Math.max(
+    2026,
+    orderedMovies[orderedMovies.length - 1]?.year ?? 2026
+  );
 
   const updateScrollProgress = () => {
     const el = trackRef.current;
@@ -155,10 +158,10 @@ export function CinemaFilmTimeline({
         <div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.18em] text-[#E5A93C] uppercase">
             <Film className="h-3.5 w-3.5" />
-            <span>35MM Cinema Timeline · 1957 — 2025 影史胶片时间轴</span>
+            <span>35MM Cinema Timeline · 1950 — {maxYear} 影史胶片时间轴</span>
           </div>
           <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#F7F4ED] sm:text-3xl">
-            横向拖拽胶片，穿越 68 年世界影史高光
+            横向拖拽胶片，穿越 {maxYear - minYear} 年世界影史高光
           </h2>
           <p className="mt-1 flex items-center gap-2 text-xs text-[#9BA2B2]">
             <GripHorizontal className="h-3.5 w-3.5 text-[#E5A93C]" />
@@ -169,6 +172,7 @@ export function CinemaFilmTimeline({
         <div className="flex flex-wrap items-center gap-1.5">
           {CINEMA_ERAS.map((era) => {
             const active = activeEraId === era.id;
+            const isLatest = era.id === "latest";
             return (
               <button
                 key={era.id}
@@ -177,7 +181,9 @@ export function CinemaFilmTimeline({
                 className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${
                   active
                     ? "border-[#E5A93C] bg-[#E5A93C] text-[#090A0D]"
-                    : "border-white/10 bg-white/[0.04] text-[#A1A7B5] hover:border-[#E5A93C]/45 hover:text-[#F5D082]"
+                    : isLatest
+                      ? "border-[#E5A93C]/45 bg-[#E5A93C]/12 text-[#F5D082] hover:border-[#E5A93C] hover:bg-[#E5A93C]/22"
+                      : "border-white/10 bg-white/[0.04] text-[#A1A7B5] hover:border-[#E5A93C]/45 hover:text-[#F5D082]"
                 }`}
               >
                 <span className="font-mono">{era.label}</span>
@@ -270,8 +276,13 @@ export function CinemaFilmTimeline({
                 >
                   {/* Film code header */}
                   <div className="mb-2 flex items-center justify-between font-mono text-[10px]">
-                    <span className="font-bold tracking-wider text-[#E5A93C]">
+                    <span className="inline-flex items-center gap-1 font-bold tracking-wider text-[#E5A93C]">
                       {movie.year}
+                      {movie.year >= 2025 && (
+                        <span className="rounded bg-[#E5A93C]/20 px-1 py-[1px] text-[8px] font-semibold tracking-normal text-[#F5D082]">
+                          NEW
+                        </span>
+                      )}
                     </span>
                     <span className="text-[#7E8696]">
                       F{String(idx + 1).padStart(2, "0")} · {movie.countries[0]}
@@ -329,11 +340,11 @@ export function CinemaFilmTimeline({
         </div>
       </div>
 
-      {/* Chronological 1957–2025 Scrubber Ruler */}
+      {/* Chronological 1950–2026 Scrubber Ruler */}
       <div className="border-t border-white/8 bg-[#0C0F18] px-5 py-4 sm:px-7">
         <div className="mb-2 flex items-center justify-between text-[11px]">
           <span className="font-mono text-[#8D95A5]">
-            1957 — 2025 胶片刻度尺（{orderedMovies.length} 格）
+            1950 — {maxYear} 胶片刻度尺（{orderedMovies.length} 格）
           </span>
           <span className="truncate font-medium text-[#F5D082]">
             {hoveredTickMovie
@@ -355,12 +366,15 @@ export function CinemaFilmTimeline({
           {orderedMovies.map((movie, idx) => {
             const rawPct =
               ((movie.year - minYear) / Math.max(1, maxYear - minYear)) * 100;
-            // Slight deterministic jitter for same-year films so every tick is clickable
-            const sameYearOffset =
-              orderedMovies
-                .slice(0, idx)
-                .filter((m) => m.year === movie.year).length * 0.48;
-            const leftPct = Math.min(99, Math.max(1, rawPct + sameYearOffset));
+            const sameYearAll = orderedMovies.filter(
+              (m) => m.year === movie.year
+            );
+            const sameYearRank = orderedMovies
+              .slice(0, idx)
+              .filter((m) => m.year === movie.year).length;
+            const centeredOffset =
+              (sameYearRank - (sameYearAll.length - 1) / 2) * 0.22;
+            const leftPct = Math.min(99.2, Math.max(0.8, rawPct + centeredOffset));
             const isHovered = hoveredTickId === movie.id;
 
             return (
@@ -386,7 +400,7 @@ export function CinemaFilmTimeline({
           })}
 
           {/* Decade axis markers */}
-          {[1960, 1970, 1980, 1990, 2000, 2010, 2020, 2025].map((yr) => {
+          {[1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020, maxYear].map((yr) => {
             const leftPct = ((yr - minYear) / (maxYear - minYear)) * 100;
             return (
               <span
