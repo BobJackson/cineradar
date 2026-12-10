@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/.next-pages-api-tmp/
 
 # production
 /build

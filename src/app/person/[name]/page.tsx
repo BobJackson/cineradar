@@ -1,15 +1,27 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { CURATED_MOVIES } from "@/data/curated-movies";
 import { PersonFilmographyClient } from "@/components/PersonFilmographyClient";
+import { PersonClientWithSearchParams } from "@/components/SearchParamsWrappers";
 import { getAllMoviesFromDb } from "@/lib/db";
-import { buildPersonFilmography } from "@/lib/people";
+import {
+  buildPersonFilmography,
+  getAllUniquePersonNames,
+} from "@/lib/people";
 import {
   fetchTmdbPersonFilmography,
   hasTmdbCredentials,
   resolveCredentials,
 } from "@/lib/tmdb";
-import { PersonRole } from "@/types/movie";
+
+export function generateStaticParams() {
+  return getAllUniquePersonNames(CURATED_MOVIES).map((name) => ({ name }));
+}
 
 async function loadPerson(name: string) {
+  if (process.env.GITHUB_PAGES === "true") {
+    return buildPersonFilmography(name, CURATED_MOVIES);
+  }
   const creds = resolveCredentials();
   if (hasTmdbCredentials(creds)) {
     const live = await fetchTmdbPersonFilmography(name, creds);
@@ -43,23 +55,23 @@ export async function generateMetadata({
 
 export default async function PersonPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ name: string }>;
-  searchParams: Promise<{ role?: string }>;
 }) {
   const { name } = await params;
-  const { role } = await searchParams;
   const decodedName = decodeURIComponent(name).trim();
   const person = await loadPerson(decodedName);
 
-  const initialRoleFilter: "all" | PersonRole =
-    role === "director" || role === "actor" ? role : "all";
-
   return (
-    <PersonFilmographyClient
-      initialPerson={person}
-      initialRoleFilter={initialRoleFilter}
-    />
+    <Suspense
+      fallback={
+        <PersonFilmographyClient
+          initialPerson={person}
+          initialRoleFilter="all"
+        />
+      }
+    >
+      <PersonClientWithSearchParams initialPerson={person} />
+    </Suspense>
   );
 }

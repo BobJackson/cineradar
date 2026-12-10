@@ -322,3 +322,18 @@ export function getFeaturedPeople(
 
   return [...topDirs, ...topActs];
 }
+
+export function getAllUniquePersonNames(
+  movies: EnrichedMovie[] = CURATED_MOVIES
+): string[] {
+  const names = new Set<string>();
+  for (const movie of movies) {
+    for (const d of getDirectorCredits(movie)) {
+      if (d.name.trim()) names.add(d.name.trim());
+    }
+    for (const a of getCastCredits(movie)) {
+      if (a.name.trim()) names.add(a.name.trim());
+    }
+  }
+  return Array.from(names);
+}

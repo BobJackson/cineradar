@@ -1,57 +1,45 @@
+import { Suspense } from "react";
+import { CURATED_MOVIES } from "@/data/curated-movies";
+import { CineRadarApp } from "@/components/CineRadarApp";
+import { HomeClientWithSearchParams } from "@/components/SearchParamsWrappers";
 import { getAllMoviesFromDb, getDbStats } from "@/lib/db";
 import { hasTmdbCredentials, resolveCredentials } from "@/lib/tmdb";
-import { CineRadarApp } from "@/components/CineRadarApp";
-import {
-  ApiStatusResponse,
-  DiscoveryTab,
-  FestivalSlug,
-  PersonRole,
-} from "@/types/movie";
+import { ApiStatusResponse } from "@/types/movie";
 
-const VALID_TABS: DiscoveryTab[] = [
-  "discover",
-  "collections",
-  "atlas",
-  "hidden-gems",
-  "polarizing",
-  "festivals",
-  "hall-of-fame",
-  "watchlist",
-];
+export default async function HomePage() {
+  const isStaticPages = process.env.GITHUB_PAGES === "true";
 
-const VALID_FESTIVALS: FestivalSlug[] = [
-  "cannes",
-  "oscar",
-  "berlin",
-  "venice",
-  "golden-horse",
-  "canon",
-];
+  if (isStaticPages) {
+    const initialMovies = [...CURATED_MOVIES].sort(
+      (a, b) =>
+        b.metrics.hiddenGemScore - a.metrics.hiddenGemScore ||
+        b.metrics.consensusScore - a.metrics.consensusScore
+    );
+    const initialStatus: ApiStatusResponse = {
+      tmdbConfigured: false,
+      omdbConfigured: false,
+      tmdbLiveReachable: false,
+      mode: "curated",
+      curatedCount: initialMovies.length,
+      message: `GitHub Pages 静态展馆模式（内置 ${initialMovies.length} 部 1950–2026 跨国高分/冷门/分歧与纪录片佳作，支持五维雷达、世界版图、35mm 胶片轴与本地观影清单）。`,
+    };
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    person?: string;
-    personRole?: string;
-    tab?: string;
-    festival?: string;
-  }>;
-}) {
-  const sp = await searchParams;
-  const initialPerson = sp.person?.trim() || "";
-  const initialPersonRole: "all" | PersonRole =
-    sp.personRole === "director" || sp.personRole === "actor"
-      ? sp.personRole
-      : "all";
-  const initialTab: DiscoveryTab = VALID_TABS.includes(sp.tab as DiscoveryTab)
-    ? (sp.tab as DiscoveryTab)
-    : "discover";
-  const initialFestival: FestivalSlug = VALID_FESTIVALS.includes(
-    sp.festival as FestivalSlug
-  )
-    ? (sp.festival as FestivalSlug)
-    : "cannes";
+    return (
+      <Suspense
+        fallback={
+          <CineRadarApp
+            initialMovies={initialMovies}
+            initialStatus={initialStatus}
+          />
+        }
+      >
+        <HomeClientWithSearchParams
+          initialMovies={initialMovies}
+          initialStatus={initialStatus}
+        />
+      </Suspense>
+    );
+  }
 
   const creds = resolveCredentials();
   const tmdbConfigured = hasTmdbCredentials(creds);
@@ -77,13 +65,18 @@ export default async function HomePage({
   };
 
   return (
-    <CineRadarApp
-      initialMovies={initialMovies}
-      initialStatus={initialStatus}
-      initialPerson={initialPerson}
-      initialPersonRole={initialPersonRole}
-      initialTab={initialTab}
-      initialFestival={initialFestival}
-    />
+    <Suspense
+      fallback={
+        <CineRadarApp
+          initialMovies={initialMovies}
+          initialStatus={initialStatus}
+        />
+      }
+    >
+      <HomeClientWithSearchParams
+        initialMovies={initialMovies}
+        initialStatus={initialStatus}
+      />
+    </Suspense>
   );
 }

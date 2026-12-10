@@ -6,6 +6,7 @@ import { RECENT_2024_2026_MOVIES } from "@/data/packs/recent-2024-2026";
 import { SCIFI_MYSTERY_MOVIES } from "@/data/packs/scifi-mystery";
 import { WORLD_MASTERS_MOVIES } from "@/data/packs/world-masters";
 import { EnrichedMovie, MovieBase } from "@/types/movie";
+import { withBasePath } from "@/lib/assets";
 import { enrichMovie } from "@/lib/scoring";
 
 const RAW_CURATED_MOVIES: MovieBase[] = [
@@ -1749,7 +1750,7 @@ export const CURATED_MOVIES: EnrichedMovie[] = ALL_RAW_CURATED_MOVIES.map(
   (movie) =>
     enrichMovie({
       ...movie,
-      posterUrl: movie.posterUrl ?? `/posters/${movie.id}.jpg`,
+      posterUrl: withBasePath(movie.posterUrl ?? `/posters/${movie.id}.jpg`),
       trailer: movie.trailer ?? CURATED_PRIMARY_TRAILERS[movie.id] ?? null,
     })
 );

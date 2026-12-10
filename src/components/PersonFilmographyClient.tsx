@@ -17,6 +17,7 @@ import { CURATED_MOVIES } from "@/data/curated-movies";
 import { MovieCard } from "@/components/MovieCard";
 import { MovieDetailModal } from "@/components/MovieDetailModal";
 import { useWatchlist } from "@/hooks/useWatchlist";
+import { IS_STATIC_EXPORT } from "@/lib/assets";
 import { getPersonAvatarStyle, getPersonFilmCountMap } from "@/lib/people";
 import { getSimilarMovies } from "@/lib/scoring";
 import {
@@ -62,7 +63,7 @@ export function PersonFilmographyClient({
 
   // If browser has stored TMDB key, enrich full global filmography automatically
   useEffect(() => {
-    if (person.source !== "curated") return;
+    if (IS_STATIC_EXPORT || person.source !== "curated") return;
     let tmdb = "";
     let omdb = "";
     try {

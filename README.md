@@ -2,6 +2,8 @@
 
 一个专注**发掘全网高分好电影、冷门遗珠与口碑分歧佳片**的暗夜影院风全栈 Web 应用，基于 **Next.js 16 + TypeScript + Tailwind CSS + SQLite (`node:sqlite`)** 构建。
 
+🌐 **在线体验（GitHub Pages 静态展馆）**：https://bobjackson.github.io/cineradar/
+
 ## 核心亮点
 
 - **206 部跨国高分电影 + SQLite 后端持久化**：内置覆盖**2024–2026 最新三大影展与奥斯卡佳作、纪录片、科幻、硬核悬疑、经典华语、拉美/东欧/伊朗/土耳其冷门佳作与世界大师经典**的 206 部完整片库（全量本地化官方高清海报），自动持久化写入 `data/cineradar.db`（WAL 模式 + 多维索引），不再受限于单次远端请求。

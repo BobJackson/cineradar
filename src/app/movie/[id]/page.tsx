@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getCollectionsForMovie } from "@/data/collections";
+import { CURATED_BY_ID, CURATED_MOVIES } from "@/data/curated-movies";
 import { getFestivalForAwardText } from "@/data/festivals";
 import { CastAndCrewSection } from "@/components/CastAndCrewSection";
 import { MovieDetailWatchlistBox } from "@/components/MovieDetailPageClient";
@@ -34,7 +35,14 @@ import {
 } from "@/lib/tmdb";
 import { EnrichedMovie } from "@/types/movie";
 
+export function generateStaticParams() {
+  return CURATED_MOVIES.map((m) => ({ id: m.id }));
+}
+
 async function loadMovieById(id: string): Promise<EnrichedMovie | null> {
+  if (process.env.GITHUB_PAGES === "true") {
+    return CURATED_BY_ID.get(id) ?? null;
+  }
   const stored = getMovieByIdFromDb(id);
   const creds = resolveCredentials();
 
@@ -83,7 +91,9 @@ export default async function MovieDetailPage({
   const movie = await loadMovieById(id);
   if (!movie) notFound();
 
-  const similar = getSimilarMovies(movie, getAllMoviesFromDb(), 4);
+  const similarPool =
+    process.env.GITHUB_PAGES === "true" ? CURATED_MOVIES : getAllMoviesFromDb();
+  const similar = getSimilarMovies(movie, similarPool, 4);
 
   const doubanSearchUrl = `https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(
     movie.title

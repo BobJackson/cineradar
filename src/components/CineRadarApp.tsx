@@ -50,6 +50,8 @@ import { MoviePoster } from "@/components/MoviePoster";
 import { PolarizingClashCard } from "@/components/PolarizingClashCard";
 import { WorldCinemaAtlas } from "@/components/WorldCinemaAtlas";
 import { useWatchlist } from "@/hooks/useWatchlist";
+import { IS_STATIC_EXPORT } from "@/lib/assets";
+import { filterAndSortMovies } from "@/lib/filter";
 import {
   buildPersonFilmography,
   getFeaturedPeople,
@@ -232,6 +234,13 @@ export function CineRadarApp({
       overrideTmdb?: string,
       overrideOmdb?: string
     ) => {
+      if (IS_STATIC_EXPORT) {
+        const filtered = filterAndSortMovies(initialMovies, currentFilters);
+        setMovies(filtered);
+        setSourceTag("curated");
+        setNotice(null);
+        return;
+      }
       setLoading(true);
       try {
         const params = new URLSearchParams();
@@ -273,7 +282,7 @@ export function CineRadarApp({
         setLoading(false);
       }
     },
-    [buildAuthHeaders]
+    [buildAuthHeaders, initialMovies]
   );
 
   // Sync with backend when query or keys change (debounced for typing)
@@ -317,6 +326,11 @@ export function CineRadarApp({
     }
     emitKeysChange();
 
+    if (IS_STATIC_EXPORT) {
+      await fetchMoviesFromApi(filters, activeTab);
+      return;
+    }
+
     try {
       const res = await fetch("/api/status", {
         headers: buildAuthHeaders(nextTmdb, nextOmdb),
@@ -338,10 +352,11 @@ export function CineRadarApp({
       setSelectedMovie(movie);
       // If TMDB or OMDb is active, enrich movie detail on the fly
       if (
-        movie.id.startsWith("tmdb-") ||
-        tmdbToken ||
-        omdbKey ||
-        status.tmdbConfigured
+        !IS_STATIC_EXPORT &&
+        (movie.id.startsWith("tmdb-") ||
+          tmdbToken ||
+          omdbKey ||
+          status.tmdbConfigured)
       ) {
         setLoadingLiveDetail(true);
         try {
@@ -695,9 +710,11 @@ export function CineRadarApp({
               />
               <Database className="h-3.5 w-3.5 text-[#8D95A5]" />
               <span className="hidden sm:inline">
-                {status.tmdbConfigured
-                  ? `TMDB + SQLite (${status.curatedCount})`
-                  : `SQLite · ${status.curatedCount}部`}
+                {IS_STATIC_EXPORT
+                  ? `静态展馆 · ${status.curatedCount}部`
+                  : status.tmdbConfigured
+                    ? `TMDB + SQLite (${status.curatedCount})`
+                    : `SQLite · ${status.curatedCount}部`}
               </span>
             </button>
           </div>
@@ -1695,7 +1712,11 @@ export function CineRadarApp({
             <span>— 多平台评分聚合与冷门好电影发掘引擎</span>
           </div>
           <div className="flex items-center gap-4">
-            <span>SQLite 持久化片库 · {status.curatedCount} 部跨国佳作</span>
+            <span>
+              {IS_STATIC_EXPORT
+                ? `GitHub Pages 静态展馆 · ${status.curatedCount} 部跨国佳作`
+                : `SQLite 持久化片库 · ${status.curatedCount} 部跨国佳作`}
+            </span>
             <button
               type="button"
               onClick={() => setConfigOpen(true)}
@@ -1749,6 +1770,7 @@ export function CineRadarApp({
         onSaveKeys={handleSaveKeys}
         onSyncComplete={async () => {
           await fetchMoviesFromApi(filters, activeTab);
+          if (IS_STATIC_EXPORT) return;
           try {
             const res = await fetch("/api/status", {
               headers: buildAuthHeaders(),

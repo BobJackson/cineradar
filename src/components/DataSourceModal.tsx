@@ -15,6 +15,7 @@ import {
   Terminal,
   X,
 } from "lucide-react";
+import { IS_STATIC_EXPORT } from "@/lib/assets";
 import { ApiStatusResponse, DbStatusSummary } from "@/types/movie";
 
 interface DataSourceModalProps {
@@ -52,6 +53,14 @@ export function DataSourceModal({
 
   const handleSaveAndTest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (IS_STATIC_EXPORT) {
+      setTestResult({
+        ok: true,
+        message:
+          "当前为 GitHub Pages 纯静态展馆模式（内置 206 部影片）。如需 SQLite 落库与 TMDB 实时同步，请在本地运行 pnpm dev。",
+      });
+      return;
+    }
     setTesting(true);
     setTestResult(null);
     try {
@@ -79,6 +88,14 @@ export function DataSourceModal({
   };
 
   const handleSync = async (action: "tmdb-sync" | "reseed") => {
+    if (IS_STATIC_EXPORT) {
+      setTestResult({
+        ok: true,
+        message:
+          "GitHub Pages 为纯静态托管环境，服务端 SQLite 同步请通过本地 pnpm dev 或 pnpm run sync:tmdb 执行。",
+      });
+      return;
+    }
     setSyncing(true);
     setTestResult(null);
     try {
@@ -173,11 +190,13 @@ export function DataSourceModal({
                   : "bg-[#E5A93C]/15 text-[#F2C97D]"
               }`}
             >
-              {status?.mode === "tmdb+omdb"
-                ? "SQLite + TMDB + OMDb"
-                : status?.mode === "tmdb"
-                  ? "SQLite + TMDB 实时"
-                  : `SQLite 持久化 (${dbInfo?.totalMovies ?? status?.curatedCount ?? 206}部)`}
+              {IS_STATIC_EXPORT
+                ? `GitHub Pages 静态展馆 (${status?.curatedCount ?? 206}部)`
+                : status?.mode === "tmdb+omdb"
+                  ? "SQLite + TMDB + OMDb"
+                  : status?.mode === "tmdb"
+                    ? "SQLite + TMDB 实时"
+                    : `SQLite 持久化 (${dbInfo?.totalMovies ?? status?.curatedCount ?? 206}部)`}
             </span>
           </div>
 
