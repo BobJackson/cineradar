@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Film,
   Play,
+  Search,
   Square,
 } from "lucide-react";
 import { buildTrailerEmbedUrl } from "@/lib/trailer";
@@ -29,8 +30,70 @@ export function TrailerSection({
     initialAutoPlay && videoKey ? videoKey : null
   );
 
+  const biliSearchUrl = `https://search.bilibili.com/all?keyword=${encodeURIComponent(
+    `${movie.title} ${movie.year} 预告片`
+  )}`;
+  const ytQueryTitle = movie.originalTitle.split("/")[0].trim() || movie.title;
+  const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+    `${ytQueryTitle} ${movie.year} official trailer`
+  )}`;
+  const imdbVideoUrl = movie.imdbId
+    ? `https://www.imdb.com/title/${movie.imdbId}/videogallery/`
+    : null;
+
+  // Graceful multi-platform trailer discovery bar when a rare film has no verified embeddable trailer yet
   if (!trailer || !videoKey) {
-    return null;
+    return (
+      <section
+        id="movie-trailer-section"
+        className="overflow-hidden rounded-2xl border border-white/10 bg-[#0E121B]/90 p-4 sm:p-5"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#F5F2EB] uppercase">
+              <Film className="h-4 w-4 text-[#E5A93C]" />
+              预告片跨平台直达 · Multi-Source Trailer
+            </div>
+            <p className="text-xs text-[#94A3B8]">
+              该片暂未收录可直连内嵌的官方预告片，可一键前往 B站、YouTube 或 IMDb 检索观看官方原版预告。
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={biliSearchUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#22B8CF]/35 bg-[#22B8CF]/12 px-3 py-1.5 text-xs font-medium text-[#67E8F9] transition-colors hover:bg-[#22B8CF]/22"
+            >
+              <Search className="h-3.5 w-3.5" />
+              B站搜预告
+              <ExternalLink className="h-3 w-3 opacity-70" />
+            </a>
+            <a
+              href={youtubeSearchUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#FB7185]/35 bg-[#FB7185]/12 px-3 py-1.5 text-xs font-medium text-[#FDA4AF] transition-colors hover:bg-[#FB7185]/22"
+            >
+              <Play className="h-3.5 w-3.5" />
+              YouTube 预告
+              <ExternalLink className="h-3 w-3 opacity-70" />
+            </a>
+            {imdbVideoUrl && (
+              <a
+                href={imdbVideoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5A93C]/35 bg-[#E5A93C]/12 px-3 py-1.5 text-xs font-medium text-[#F5D082] transition-colors hover:bg-[#E5A93C]/22"
+              >
+                IMDb 官方视频
+                <ExternalLink className="h-3 w-3 opacity-70" />
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+    );
   }
 
   const isPlaying = playingKey === videoKey;
@@ -41,16 +104,25 @@ export function TrailerSection({
     true
   );
   const backdropSrc = movie.backdropUrl || movie.posterUrl;
-  const biliSearchUrl = `https://search.bilibili.com/all?keyword=${encodeURIComponent(
-    `${movie.title} ${movie.year} 预告片`
-  )}`;
 
-  const providerBadge =
+  const providerMeta =
     trailer.provider === "bilibili"
-      ? "Bilibili · 高清无弹幕"
+      ? {
+          label: "Bilibili · 高清无弹幕",
+          pillCls: "border-[#22B8CF]/35 bg-[#22B8CF]/12 text-[#67E8F9]",
+          openLabel: "去 B站观看",
+        }
       : trailer.provider === "vimeo"
-        ? "Vimeo Official"
-        : "YouTube Official";
+        ? {
+            label: "Vimeo Official",
+            pillCls: "border-[#38BDF8]/35 bg-[#38BDF8]/12 text-[#7DD3FC]",
+            openLabel: "去 Vimeo 观看",
+          }
+        : {
+            label: "YouTube Official",
+            pillCls: "border-[#FB7185]/35 bg-[#FB7185]/12 text-[#FDA4AF]",
+            openLabel: "去 YouTube 观看",
+          };
 
   return (
     <section
@@ -66,6 +138,11 @@ export function TrailerSection({
           </span>
           <span className="rounded-full border border-[#E5A93C]/35 bg-[#E5A93C]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#F5D082]">
             {trailer.label}
+          </span>
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${providerMeta.pillCls}`}
+          >
+            {providerMeta.label}
           </span>
           {trailer.duration && (
             <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#A1A7B5]">
@@ -84,7 +161,7 @@ export function TrailerSection({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isPlaying && (
             <button
               type="button"
@@ -101,10 +178,20 @@ export function TrailerSection({
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-[#CBD5E1] transition-colors hover:border-white/25 hover:text-white"
           >
-            原站观看
+            {providerMeta.openLabel}
             <ExternalLink className="h-3 w-3 opacity-65" />
           </a>
-          {trailer.provider !== "bilibili" && (
+          {trailer.provider === "bilibili" ? (
+            <a
+              href={youtubeSearchUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 px-2.5 py-1 text-[11px] text-[#FDA4AF] transition-colors hover:bg-[#FB7185]/20"
+            >
+              YouTube 原版
+              <ExternalLink className="h-3 w-3 opacity-75" />
+            </a>
+          ) : (
             <a
               href={biliSearchUrl}
               target="_blank"
@@ -167,7 +254,9 @@ export function TrailerSection({
                 <Play className="ml-1 h-7 w-7 fill-current" />
               </div>
               <span className="rounded-full border border-white/15 bg-black/55 px-3.5 py-1 text-xs font-medium tracking-wide text-[#F7F4ED] backdrop-blur-md">
-                点击放映官方预告片
+                {trailer.provider === "youtube"
+                  ? "点击放映 YouTube 官方预告"
+                  : "点击放映官方预告片"}
               </span>
             </div>
 
@@ -178,7 +267,7 @@ export function TrailerSection({
                   {trailer.title}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#A1A7B5]">
-                  {movie.title} ({movie.year}) · {providerBadge}
+                  {movie.title} ({movie.year}) · {providerMeta.label}
                 </p>
               </div>
               {trailer.duration && (

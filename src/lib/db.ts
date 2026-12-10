@@ -19,8 +19,11 @@ import {
 const DB_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DB_DIR, "cineradar.db");
 
-// Bump automatically when curated catalog count changes so new curated films auto-upsert
-const SEED_FINGERPRINT = `curated-v2-${CURATED_MOVIES.length}`;
+// Bump automatically when curated catalog or trailer coverage changes so SQLite auto-upserts
+const CURATED_TRAILER_COUNT = CURATED_MOVIES.filter((m) =>
+  Boolean(m.trailer)
+).length;
+const SEED_FINGERPRINT = `curated-v3-${CURATED_MOVIES.length}-t${CURATED_TRAILER_COUNT}`;
 
 let singletonDb: DatabaseSync | null = null;
 let seededInProcess = false;
